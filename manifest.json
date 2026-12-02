@@ -1,3 +1,16 @@
-<html lang="en-DO"> <head> <meta content="origin" name="referrer">  <script nonce="KDiLj2plV2HvnfWy7JKO5A">window.google = {};(function(){
-var d=/^\s*(?!javascript:)(?:[\w+.-]+:|[^:/?#]*(?:[/?#]|$))/i;
-(this||self).google.navigateTo=function(a,c,b){!/\/.*?[&?]gsc=1/.test(c.location.href)&&a!==c&&a.google?a.google.r&&(a.google.r=0,a=a.location,b=d.test(b)?b:void 0,b!==void 0&&(a.href=b),c.location.replace("about:blank")):c.location.replace(b)};}).call(this);(function(){var redirectUrl='https://lens.usercontent.google.com/banana?agsi\x3dCpUBL2Zvb3RwcmludHMtcHJvZC1zZWFyY2gtYWltLWltYWdlcy1nYWlhLWNsb25lL2dsb2JhbDo6MDAwMDU1Y2ZlYzcwMDI2ZDowMDAwMDBlYjoxOmQ5ZjJiNWE3ODNiMTIzODc6MDAwMDU1Y2ZlYzcwMDI2ZDowMDAwMDM2NWFlNjAzMzY4OjAwMDY2MWE3ZjRkNjhhZGYQAhgBIhBhcHBsaWNhdGlvbi9qc29uKg1tYW5pZmVzdC5qc29u';google.navigateTo(parent,window,redirectUrl);})();</script> <noscript> <meta content="0;url=https://lens.usercontent.google.com/banana?agsi=CpUBL2Zvb3RwcmludHMtcHJvZC1zZWFyY2gtYWltLWltYWdlcy1nYWlhLWNsb25lL2dsb2JhbDo6MDAwMDU1Y2ZlYzcwMDI2ZDowMDAwMDBlYjoxOmQ5ZjJiNWE3ODNiMTIzODc6MDAwMDU1Y2ZlYzcwMDI2ZDowMDAwMDM2NWFlNjAzMzY4OjAwMDY2MWE3ZjRkNjhhZGYQAhgBIhBhcHBsaWNhdGlvbi9qc29uKg1tYW5pZmVzdC5qc29u" http-equiv="refresh"> </noscript> </head>  </html>
+{
+  "name": "Monitor RD$ - Energía en Tiempo Real",
+  "short_name": "Monitor RD$",
+  "description": "App de seguimiento de consumo eléctrico en pesos, activación GPS y soporte técnico.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23059669'/%3E%3Ctext x='96' y='125' font-size='96' text-anchor='middle' fill='white'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
