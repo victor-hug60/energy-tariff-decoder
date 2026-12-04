@@ -1,17 +1,18 @@
 import json
 import os
 from datetime import datetime
+from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import paho.mqtt.client as mqtt
 
-app = FastAPI(title="GPS Tariff Decoder & Support Suite")
+app = FastAPI(title="TARIFAVIVO GPS Tariff Decoder & Support Suite")
 
 STATE_FILE = "device_state.json"
 TICKETS_FILE = "support_tickets.json"
 ADMIN_PIN = os.getenv("ADMIN_PIN", "1978")
-MQTT_BROKER = os.getenv("MQTT_BROKER", "broker.hivemq.com")
+MQTT_BROKER = os.getenv("MQTT_BROKER", "https://hivemq.com")
 MQTT_PORT = 1883
 
 DEFAULT_TARIFFS = {
@@ -110,11 +111,12 @@ def ensure_device(device_id: str):
             "grid_active": True,
             "last_watts": 0.0,
             "voltage": 120.5,
+            "last_meter_total_kwh": None,
             "last_seen": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }
         save_json(STATE_FILE, devices)
 
-def process_energy_delta(device_id: str, delta_kwh: float, grid_active: bool = True, watts: float = 0.0):
+def process_energy_delta(device_id: str, delta_kwh: float, grid_active: bool = True, watts: float = 0.0, voltage: float = 120.5):
     ensure_device(device_id)
     dev = devices[device_id]
     tariff = TARIFF_DB[dev["tariff_code"]]
@@ -128,10 +130,13 @@ def process_energy_delta(device_id: str, delta_kwh: float, grid_active: bool = T
     if now.day == dev["reset_day"] and now.month != dev["last_reset_month"]:
         dev["cycle_kwh"] = 0.0
         dev["cycle_cost"] = tariff["fixed_charge_low"]
+        dev["today_kwh"] = 0.0
+        dev["today_cost"] = tariff["fixed_charge_low"] / 30.0
         dev["last_reset_month"] = now.month
 
     dev["grid_active"] = grid_active
     dev["last_watts"] = watts
+    dev["voltage"] = voltage
     dev["last_seen"] = now.strftime("%Y-%m-%d %H:%M:%S")
 
     if grid_active and delta_kwh > 0:
@@ -144,19 +149,39 @@ def process_energy_delta(device_id: str, delta_kwh: float, grid_active: bool = T
 
     save_json(STATE_FILE, devices)
 
+def process_cumulative_meter_reading(device_id: str, total_kwh: float, watts: float = 0.0, voltage: float = 120.5):
+    ensure_device(device_id)
+    dev = devices[device_id]
+    prev_total = dev.get("last_meter_total_kwh")
+    grid_active = voltage >= 85.0
+
+    if prev_total is None or total_kwh < prev_total:
+        delta_kwh = 0.0
+    else:
+        delta_kwh = round(total_kwh - prev_total, 5)
+
+    dev["last_meter_total_kwh"] = total_kwh
+    process_energy_delta(device_id, delta_kwh, grid_active, watts, voltage)
+
 def on_connect(client, userdata, flags, rc):
     client.subscribe("victorhugo/meters/+/telemetry")
+    client.subscribe("tarifavivo/meters/+/telemetry")
+    client.subscribe("eastron/+/telemetry")
 
 def on_message(client, userdata, msg):
     try:
-        device_id = msg.topic.split("/")[2]
+        device_id = msg.topic.split("/")[2] if len(msg.topic.split("/")) >= 3 else msg.topic.split("/")[1]
         data = json.loads(msg.payload.decode())
-        process_energy_delta(
-            device_id,
-            float(data.get("delta_kwh", 0.0)),
-            bool(data.get("grid_active", True)),
-            float(data.get("watts", 0.0))
-        )
+        watts = float(data.get("watts", data.get("P", data.get("power", 0.0))))
+        voltage = float(data.get("voltage", data.get("V", data.get("U", 120.5))))
+
+        if any(k in data for k in ("total_kwh", "import_kwh", "Ea")):
+            total_val = float(data.get("total_kwh", data.get("import_kwh", data.get("Ea", 0.0))))
+            process_cumulative_meter_reading(device_id, total_val, watts, voltage)
+        else:
+            delta_val = float(data.get("delta_kwh", 0.0))
+            grid_flag = bool(data.get("grid_active", voltage >= 85.0))
+            process_energy_delta(device_id, delta_val, grid_flag, watts, voltage)
     except Exception:
         pass
 
@@ -177,6 +202,16 @@ class SetupRequest(BaseModel):
     customer_phone: str = ""
     location_label: str = ""
     installer_name: str = ""
+
+class EastronMeterPayload(BaseModel):
+    total_kwh: Optional[float] = None
+    import_kwh: Optional[float] = None
+    Ea: Optional[float] = None
+    delta_kwh: Optional[float] = None
+    watts: Optional[float] = 0.0
+    P: Optional[float] = None
+    voltage: Optional[float] = 120.5
+    V: Optional[float] = None
 
 class TicketRequest(BaseModel):
     device_id: str
@@ -228,97 +263,21 @@ def setup_device_gps(device_id: str, req: SetupRequest):
     save_json(STATE_FILE, devices)
     return {"device_id": device_id, "assigned_utility": TARIFF_DB[assigned_code]["utility_name"]}
 
-@app.get("/api/v1/display/{device_id}")
-def get_display_data(device_id: str):
-    ensure_device(device_id)
-    dev = devices[device_id]
-    tariff = TARIFF_DB[dev["tariff_code"]]
-    cliff_limit = tariff["cliff_rule"]["threshold_kwh"]
-    kwh_left = max(0.0, cliff_limit - dev["cycle_kwh"])
-    return {
-        "device_id": device_id,
-        "utility_name": tariff["utility_name"],
-        "customer_name": dev.get("customer_name", ""),
-        "reset_day": dev.get("reset_day", 15),
-        "status": "RED ACTIVA" if dev["grid_active"] else "MODO INVERSOR",
-        "grid_active": dev["grid_active"],
-        "currency": tariff["currency"],
-        "today_money": round(dev["today_cost"], 2),
-        "today_kwh": round(dev["today_kwh"], 2),
-        "month_money": round(dev["cycle_cost"], 2),
-        "month_kwh": round(dev["cycle_kwh"], 2),
-        "kwh_left_before_cliff": round(kwh_left, 1),
-        "cliff_alert": dev["cycle_kwh"] > cliff_limit,
-        "last_watts": dev.get("last_watts", 0.0),
-        "voltage": dev.get("voltage", 120.5),
-        "last_seen": dev.get("last_seen", "")
-    }
+@app.post("/api/v1/meter/{device_id}/eastron")
+def ingest_eastron_meter(device_id: str, payload: EastronMeterPayload):
+    watts = payload.P if payload.P is not None else (payload.watts or 0.0)
+    voltage = payload.V if payload.V is not None else (payload.voltage or 120.5)
+    cumulative = payload.total_kwh if payload.total_kwh is not None else (
+        payload.import_kwh if payload.import_kwh is not None else payload.Ea
+    )
 
-@app.post("/api/v1/simulate/{device_id}")
-def simulate_clamp_reading(device_id: str, delta_kwh: float, grid_active: bool = True, watts: float = 1250.0):
-    process_energy_delta(device_id, delta_kwh, grid_active, watts)
+    if cumulative is not None:
+        process_cumulative_meter_reading(device_id, float(cumulative), float(watts), float(voltage))
+    elif payload.delta_kwh is not None:
+        process_energy_delta(device_id, float(payload.delta_kwh), voltage >= 85.0, float(watts), float(voltage))
+    else:
+        raise HTTPException(status_code=400, detail="Provide total_kwh, import_kwh, Ea, or delta_kwh")
+
     return get_display_data(device_id)
 
-@app.post("/api/v1/tickets")
-def create_ticket(req: TicketRequest):
-    ticket = {
-        "ticket_id": f"TK-{1001 + len(tickets)}",
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "device_id": req.device_id,
-        "customer_name": req.customer_name,
-        "phone": req.phone,
-        "category": req.category,
-        "description": req.description,
-        "status": "ABIERTO"
-    }
-    tickets.insert(0, ticket)
-    save_json(TICKETS_FILE, tickets)
-    return ticket
-
-@app.get("/api/v1/fleet")
-def get_fleet_overview(pin: str):
-    if pin != ADMIN_PIN:
-        raise HTTPException(status_code=401, detail="PIN incorrecto")
-    ensure_device("DEV_001")
-    fleet = []
-    for did, dev in devices.items():
-        tariff = TARIFF_DB[dev["tariff_code"]]
-        fleet.append({
-            "device_id": did,
-            "customer_name": dev.get("customer_name", "Sin asignar"),
-            "location": dev.get("location_label", ""),
-            "utility": tariff["utility_name"],
-            "today_money": round(dev["today_cost"], 2),
-            "month_kwh": round(dev["cycle_kwh"], 1),
-            "month_money": round(dev["cycle_cost"], 2),
-            "grid_active": dev["grid_active"],
-            "last_seen": dev.get("last_seen", "")
-        })
-    return {"fleet": fleet, "tickets": tickets}
-
-@app.post("/api/v1/fleet/{device_id}/action")
-def run_fleet_action(device_id: str, req: AdminActionRequest):
-    if req.pin != ADMIN_PIN:
-        raise HTTPException(status_code=401, detail="PIN incorrecto")
-    ensure_device(device_id)
-    dev = devices[device_id]
-    tariff = TARIFF_DB[dev["tariff_code"]]
-
-    if req.action == "reset_day":
-        dev["today_kwh"] = 0.0
-        dev["today_cost"] = get_fixed_charge(dev["cycle_kwh"], tariff) / 30.0
-    elif req.action == "reset_cycle":
-        dev["cycle_kwh"] = 0.0
-        dev["cycle_cost"] = tariff["fixed_charge_low"]
-        dev["today_kwh"] = 0.0
-        dev["today_cost"] = tariff["fixed_charge_low"] / 30.0
-    elif req.action == "toggle_grid":
-        dev["grid_active"] = not dev["grid_active"]
-    elif req.action == "resolve_ticket":
-        for t in tickets:
-            if t["ticket_id"] == req.value:
-                t["status"] = "RESUELTO"
-        save_json(TICKETS_FILE, tickets)
-
-    save_json(STATE_FILE, devices)
-    return {"ok": True}
+@app.get("/api/v1/display/{device_id}")
