@@ -12,7 +12,7 @@ app = FastAPI(title="TARIFAVIVO GPS Tariff Decoder & Support Suite")
 STATE_FILE = "device_state.json"
 TICKETS_FILE = "support_tickets.json"
 ADMIN_PIN = os.getenv("ADMIN_PIN", "1978")
-MQTT_BROKER = os.getenv("MQTT_BROKER", "https://hivemq.com")
+MQTT_BROKER = os.getenv("MQTT_BROKER", "broker.hivemq.com")
 MQTT_PORT = 1883
 
 DEFAULT_TARIFFS = {
@@ -281,3 +281,97 @@ def ingest_eastron_meter(device_id: str, payload: EastronMeterPayload):
     return get_display_data(device_id)
 
 @app.get("/api/v1/display/{device_id}")
+def get_display_data(device_id: str):
+    ensure_device(device_id)
+    dev = devices[device_id]
+    tariff = TARIFF_DB[dev["tariff_code"]]
+    cliff_limit = tariff["cliff_rule"]["threshold_kwh"]
+    kwh_left = max(0.0, cliff_limit - dev["cycle_kwh"])
+    return {
+        "device_id": device_id,
+        "utility_name": tariff["utility_name"],
+        "customer_name": dev.get("customer_name", ""),
+        "reset_day": dev.get("reset_day", 15),
+        "status": "RED ACTIVA" if dev["grid_active"] else "MODO INVERSOR",
+        "grid_active": dev["grid_active"],
+        "currency": tariff["currency"],
+        "today_money": round(dev["today_cost"], 2),
+        "today_kwh": round(dev["today_kwh"], 2),
+        "month_money": round(dev["cycle_cost"], 2),
+        "month_kwh": round(dev["cycle_kwh"], 2),
+        "kwh_left_before_cliff": round(kwh_left, 1),
+        "cliff_alert": dev["cycle_kwh"] > cliff_limit,
+        "last_watts": dev.get("last_watts", 0.0),
+        "voltage": dev.get("voltage", 120.5),
+        "last_seen": dev.get("last_seen", "")
+    }
+
+@app.post("/api/v1/simulate/{device_id}")
+def simulate_clamp_reading(device_id: str, delta_kwh: float, grid_active: bool = True, watts: float = 1250.0):
+    process_energy_delta(device_id, delta_kwh, grid_active, watts, 120.5 if grid_active else 0.0)
+    return get_display_data(device_id)
+
+@app.post("/api/v1/tickets")
+def create_ticket(req: TicketRequest):
+    ticket = {
+        "ticket_id": f"TK-{1001 + len(tickets)}",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "device_id": req.device_id,
+        "customer_name": req.customer_name,
+        "phone": req.phone,
+        "category": req.category,
+        "description": req.description,
+        "status": "ABIERTO"
+    }
+    tickets.insert(0, ticket)
+    save_json(TICKETS_FILE, tickets)
+    return ticket
+
+@app.get("/api/v1/fleet")
+def get_fleet_overview(pin: str):
+    if pin != ADMIN_PIN:
+        raise HTTPException(status_code=401, detail="PIN incorrecto")
+    ensure_device("DEV_001")
+    fleet = []
+    for did, dev in devices.items():
+        tariff = TARIFF_DB[dev["tariff_code"]]
+        fleet.append({
+            "device_id": did,
+            "customer_name": dev.get("customer_name", "Sin asignar"),
+            "location": dev.get("location_label", ""),
+            "utility": tariff["utility_name"],
+            "today_money": round(dev["today_cost"], 2),
+            "month_kwh": round(dev["cycle_kwh"], 1),
+            "month_money": round(dev["cycle_cost"], 2),
+            "grid_active": dev["grid_active"],
+            "last_seen": dev.get("last_seen", "")
+        })
+    return {"fleet": fleet, "tickets": tickets}
+
+@app.post("/api/v1/fleet/{device_id}/action")
+def run_fleet_action(device_id: str, req: AdminActionRequest):
+    if req.pin != ADMIN_PIN:
+        raise HTTPException(status_code=401, detail="PIN incorrecto")
+    ensure_device(device_id)
+    dev = devices[device_id]
+    tariff = TARIFF_DB[dev["tariff_code"]]
+
+    if req.action == "reset_day":
+        dev["today_kwh"] = 0.0
+        dev["today_cost"] = get_fixed_charge(dev["cycle_kwh"], tariff) / 30.0
+    elif req.action == "reset_cycle":
+        dev["cycle_kwh"] = 0.0
+        dev["cycle_cost"] = tariff["fixed_charge_low"]
+        dev["today_kwh"] = 0.0
+        dev["today_cost"] = tariff["fixed_charge_low"] / 30.0
+        dev["last_meter_total_kwh"] = None
+    elif req.action == "toggle_grid":
+        dev["grid_active"] = not dev["grid_active"]
+    elif req.action == "resolve_ticket":
+        for t in tickets:
+            if t["ticket_id"] == req.value:
+                t["status"] = "RESUELTO"
+        save_json(TICKETS_FILE, tickets)
+
+    save_json(STATE_FILE, devices)
+    return {"ok": True}
