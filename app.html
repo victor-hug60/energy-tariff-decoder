@@ -2,455 +2,508 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="theme-color" content="#059669" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1320" />
+  <title>TARIFAVIVO — Monitor Energético RD$</title>
   <link rel="manifest" href="/manifest.json" />
-  <title>Monitor RD$ — Soporte y Control Eléctrico</title>
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --card2: #273549; --text: #f8fafc;
-      --muted: #94a3b8; --green: #10b981; --amber: #f59e0b; --red: #ef4444; --blue: #3b82f6;
+      --bg: #0b1320;
+      --card: #131f33;
+      --card-alt: #192842;
+      --border: #253859;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #00d285;
+      --accent-dark: #009e64;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --blue: #38bdf8;
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
-    header { background: #0b1120; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 20; }
-    .brand { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
-    .lang-btn { background: var(--card2); color: var(--text); border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-    .container { max-width: 560px; margin: 0 auto; padding: 16px; }
-    .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; border: 1px solid #293548; }
-    .card h3 { margin: 0 0 10px 0; font-size: 1.05rem; }
-    .hero { text-align: center; padding: 22px 16px; border-radius: 18px; margin-bottom: 14px; transition: background 0.3s; }
-    .hero.safe { background: linear-gradient(135deg, #065f46, #047857); }
-    .hero.warn { background: linear-gradient(135deg, #92400e, #d97706); }
-    .hero.danger { background: linear-gradient(135deg, #991b1b, #dc2626); }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: rgba(0,0,0,0.35); }
-    .money { font-size: 2.7rem; font-weight: 900; margin: 10px 0 4px; letter-spacing: -1px; }
-    .sub { font-size: 0.9rem; opacity: 0.9; }
-    .bar-wrap { background: rgba(0,0,0,0.35); height: 14px; border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }
-    .bar-fill { height: 100%; background: #fff; transition: width 0.4s; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .stat-box { background: rgba(15,23,42,0.55); padding: 10px; border-radius: 12px; }
-    .stat-label { font-size: 0.75rem; color: var(--muted); }
-    .stat-val { font-size: 1.1rem; font-weight: 800; margin-top: 2px; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 12px 0 5px; }
-    input, select, textarea { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.95rem; }
-    button.btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 12px; }
-    .btn-green { background: var(--green); color: #052e16; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    .btn-amber { background: var(--amber); color: #1c1917; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-wa { background: #25D366; color: #052e16; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 12px; border-radius: 10px; font-weight: 800; margin-top: 10px; }
-    .btn-sm { padding: 7px 10px; font-size: 0.8rem; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; margin: 3px 4px 3px 0; }
-    .status-box { background: #0f172a; padding: 11px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; border: 1px solid #334155; line-height: 1.45; }
-    nav.bottom { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 30; }
-    nav.bottom button { background: none; border: none; color: var(--muted); font-size: 0.76rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 10px; }
-    nav.bottom button.active { color: var(--green); }
-    nav.bottom span.ico { font-size: 1.25rem; }
-    .tab { display: none; }
-    .tab.active { display: block; }
-    .dev-row { display: flex; gap: 8px; }
-    .dev-row input { flex: 1; }
-    .dev-row button { width: auto; margin-top: 0; padding: 0 16px; }
-    .ticket-item { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-    .fleet-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      background: linear-gradient(135deg, #0f1c30, #162945);
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #0284c7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; color: #051b11; font-size: 16px;
+    }
+    .brand h1 { font-size: 18px; letter-spacing: 0.5px; font-weight: 800; }
+    .brand span { font-size: 11px; color: var(--accent); display: block; font-weight: 600; }
+    .status-pill {
+      padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(0, 210, 133, 0.15); color: var(--accent); border: 1px solid rgba(0, 210, 133, 0.4);
+    }
+    .status-pill.inverter {
+      background: rgba(245, 158, 11, 0.15); color: var(--warn); border-color: rgba(245, 158, 11, 0.4);
+    }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px;
+      color: var(--muted); font-weight: 700; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .device-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    input, select, textarea {
+      width: 100%; background: var(--card-alt); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 14px;
+    }
+    button {
+      background: var(--accent); color: #041d13; border: none;
+      padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    button:active { opacity: 0.85; }
+    button.secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+    button.warn { background: var(--warn); color: #1c1102; }
+    button.danger { background: var(--danger); color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric-box {
+      background: var(--card-alt); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .metric-money { font-size: 24px; font-weight: 800; color: var(--accent); margin: 4px 0 2px; }
+    .metric-money.cycle { color: var(--blue); }
+    .metric-sub { font-size: 12px; color: var(--muted); }
+    .progress-wrap { margin-top: 12px; }
+    .progress-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .progress-bar { height: 10px; background: #0c1524; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.4s ease; }
+    .progress-fill.warn { background: var(--warn); }
+    .progress-fill.danger { background: var(--danger); }
+    .telemetry-strip {
+      display: flex; justify-content: space-between; font-size: 12px; color: var(--muted);
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .history-item {
+      background: var(--card-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .history-item:last-child { margin-bottom: 0; }
+    .hist-period { font-weight: 700; font-size: 14px; color: var(--text); }
+    .hist-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .hist-right { text-align: right; }
+    .hist-money { font-weight: 800; font-size: 15px; color: var(--blue); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      font-size: 10px; font-weight: 700; margin-top: 3px;
+    }
+    .badge.ok { background: rgba(0, 210, 133, 0.15); color: var(--accent); }
+    .badge.cliff { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .field-group { margin-bottom: 11px; }
+    .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .fleet-card {
+      background: var(--card-alt); border: 1px solid var(--border);
+      border-radius: 11px; padding: 12px; margin-bottom: 10px;
+    }
+    .fleet-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .fleet-actions button { padding: 7px 10px; font-size: 12px; flex: 1; }
+    .disclaimer {
+      font-size: 11px; color: var(--muted); text-align: center;
+      line-height: 1.45; padding: 8px 12px 16px;
+    }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #0f192b; border-top: 1px solid var(--border);
+      display: flex; height: 66px; z-index: 20;
+    }
+    nav button {
+      flex: 1; background: transparent; color: var(--muted);
+      border-radius: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600;
+    }
+    nav button.active { color: var(--accent); }
+    nav button span.ico { font-size: 18px; }
   </style>
 </head>
 <body>
+  <header>
+    <div class="brand">
+      <div class="logo-badge">TV</div>
+      <div>
+        <h1>TARIFAVIVO</h1>
+        <span id="hdrUtility">Edenorte Dominicana</span>
+      </div>
+    </div>
+    <div id="hdrStatus" class="status-pill">RED ACTIVA</div>
+  </header>
 
-<header>
-  <div class="brand">⚡ <span data-i18n="appTitle">Monitor RD$</span></div>
-  <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN / ES</button>
-</header>
+  <div class="container">
+    <!-- TAB 1: MI CONSUMO -->
+    <section id="tab-consumo" class="tab-view active">
+      <div class="device-bar">
+        <input id="deviceIdInput" type="text" placeholder="ID Dispositivo (ej. DEV_001)" />
+        <button onclick="changeDevice()" style="width:auto; white-space:nowrap;">Cargar</button>
+      </div>
 
-<div class="container">
-  <!-- DEVICE SELECTOR BAR -->
-  <div class="card" style="padding:12px 14px;">
-    <div class="dev-row">
-      <input type="text" id="globalDeviceId" placeholder="DEV_001" value="DEV_001" />
-      <button class="btn btn-green" onclick="loadDeviceData()" data-i18n="loadBtn">Cargar</button>
+      <div class="card">
+        <div class="card-title">
+          <span>Monitor en Tiempo Real</span>
+          <span id="lblCustomer" style="color:var(--text);">Cliente Piloto</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="metric-box">
+            <div class="metric-label">CONSUMO HOY</div>
+            <div class="metric-money" id="valTodayMoney">RD$ 0.00</div>
+            <div class="metric-sub" id="valTodayKwh">0.00 kWh</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">CICLO ACTUAL (CORTE DÍA <span id="lblResetDay">15</span>)</div>
+            <div class="metric-money cycle" id="valMonthMoney">RD$ 40.33</div>
+            <div class="metric-sub" id="valMonthKwh">0.00 kWh</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-header">
+            <span style="color:var(--muted);">Tope Subsidio BTS-1 (700 kWh)</span>
+            <span id="lblCliffLeft" style="font-weight:700; color:var(--accent);">Quedan 700.0 kWh</span>
+          </div>
+          <div class="progress-bar">
+            <div id="cliffBar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="telemetry-strip">
+          <span>Potencia: <strong id="valWatts" style="color:var(--text);">0 W</strong></span>
+          <span>Voltaje: <strong id="valVoltage" style="color:var(--text);">120.5 V</strong></span>
+          <span id="valLastSeen">--</span>
+        </div>
+      </div>
+
+      <!-- HISTORIAL DE CICLOS (FACTURAS PASADAS) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Historial de Ciclos (Facturas Pasadas)</span>
+          <span id="lblHistoryCount" style="color:var(--blue);">0 ciclos</span>
+        </div>
+        <div id="historyList">
+          <div style="font-size:13px; color:var(--muted); text-align:center; padding:12px 0;">
+            Aún no hay ciclos cerrados archivados. Al llegar el día de corte mensual (o al reiniciar ciclo), el resumen aparecerá aquí automáticamente.
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTE / SOPORTE CLIENTE -->
+      <div class="card">
+        <div class="card-title"><span>Reportar Problema o Solicitar Revisión</span></div>
+        <div class="field-group">
+          <input id="tkName" type="text" placeholder="Tu nombre completo" />
+        </div>
+        <div class="field-group">
+          <input id="tkPhone" type="tel" placeholder="Teléfono / WhatsApp (ej. 809-555-1234)" />
+        </div>
+        <div class="field-group">
+          <select id="tkCategory">
+            <option value="Lectura / Calibración">Diferencia en lectura / Calibración</option>
+            <option value="Conexión Wi-Fi / Pantalla">Pantalla sin conexión Wi-Fi</option>
+            <option value="Cambio Día de Corte">Cambiar día de corte de factura</option>
+            <option value="Otro">Otra consulta técnica</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <textarea id="tkDesc" rows="2" placeholder="Describe brevemente tu consulta..."></textarea>
+        </div>
+        <button onclick="submitTicket()" style="width:100%;">Enviar Reporte a Soporte</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: TÉCNICO / INSTALADOR -->
+    <section id="tab-tecnico" class="tab-view">
+      <div class="card">
+        <div class="card-title"><span>Activación GPS de Tarifa (Instalador)</span></div>
+        <div class="field-group">
+          <label>ID del Equipo (QR)</label>
+          <input id="setupDeviceId" type="text" value="DEV_001" />
+        </div>
+        <div class="field-group">
+          <label>Nombre del Cliente / Hogar</label>
+          <input id="setupCustomer" type="text" placeholder="Ej. Familia Pérez" />
+        </div>
+        <div class="field-group">
+          <label>Teléfono del Cliente</label>
+          <input id="setupPhone" type="tel" placeholder="809-000-0000" />
+        </div>
+        <div class="field-group">
+          <label>Sector / Ciudad</label>
+          <input id="setupLocation" type="text" placeholder="Ej. Tamboril, Santiago" />
+        </div>
+        <div class="field-group">
+          <label>Día de Corte de Factura (1 - 31)</label>
+          <input id="setupResetDay" type="number" min="1" max="31" value="15" />
+        </div>
+        <div class="field-group">
+          <label>Técnico Instalador</label>
+          <input id="setupInstaller" type="text" value="INFOTEC / ITESA" />
+        </div>
+        <button onclick="activateWithGPS()" style="width:100%;">Detectar Distribuidora por GPS y Activar</button>
+        <p id="setupResult" style="margin-top:10px; font-size:13px; color:var(--accent);"></p>
+      </div>
+    </section>
+
+    <!-- TAB 3: SOPORTE / FLOTA -->
+    <section id="tab-soporte" class="tab-view">
+      <div class="card">
+        <div class="card-title"><span>Panel de Control de Flota (Admin)</span></div>
+        <div style="display:flex; gap:8px;">
+          <input id="adminPinInput" type="password" placeholder="PIN Administrador" />
+          <button onclick="loadFleet()" style="width:auto;">Entrar</button>
+        </div>
+      </div>
+
+      <div id="fleetContainer" style="display:none;">
+        <div class="card">
+          <div class="card-title"><span>Dispositivos Activos</span></div>
+          <div id="fleetList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Tickets de Soporte</span></div>
+          <div id="ticketList"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="disclaimer">
+      Uso informativo y de gestión doméstica en República Dominicana (RD$).<br/>
+      No sustituye el medidor oficial de facturación de la distribuidora ni la certificación metrológica de INDOCAL.
     </div>
   </div>
 
-  <!-- TAB 1: CUSTOMER VIEW -->
-  <section id="tab-customer" class="tab active">
-    <div id="heroCard" class="hero safe">
-      <span class="badge" id="gridBadge">RED ACTIVA</span> • <span class="badge" id="utilityBadge">Edenorte</span>
-      <div class="money" id="todayMoney">RD$ 0.00</div>
-      <div class="sub"><span id="todayKwh">0.00</span> kWh <span data-i18n="usedToday">consumidos hoy</span></div>
+  <nav>
+    <button id="nav-consumo" class="active" onclick="switchTab('consumo')">
+      <span class="ico">⚡</span><span>Mi Consumo</span>
+    </button>
+    <button id="nav-tecnico" onclick="switchTab('tecnico')">
+      <span class="ico">📍</span><span>Técnico</span>
+    </button>
+    <button id="nav-soporte" onclick="switchTab('soporte')">
+      <span class="ico">🛠️</span><span>Soporte</span>
+    </button>
+  </nav>
 
-      <div class="bar-wrap"><div class="bar-fill" id="cliffBar" style="width:0%"></div></div>
-      <div class="sub" id="cliffText">700 kWh restantes antes del salto de tarifa</div>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentDeviceId = urlParams.get("id") || localStorage.getItem("tarifavivo_device_id") || "DEV_001";
+    localStorage.setItem("tarifavivo_device_id", currentDeviceId);
 
-      <div class="grid2">
-        <div class="stat-box">
-          <div class="stat-label" data-i18n="monthTotal">Acumulado del Mes</div>
-          <div class="stat-val" id="monthMoney">RD$ 0.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label" data-i18n="monthKwh">Energía del Mes</div>
-          <div class="stat-val" id="monthKwh">0.0 kWh</div>
-        </div>
-      </div>
-    </div>
+    document.getElementById("deviceIdInput").value = currentDeviceId;
+    document.getElementById("setupDeviceId").value = currentDeviceId;
 
-    <div class="card">
-      <h3 data-i18n="cycleTitle">⚙️ Configuración de Ciclo de Facturación</h3>
-      <label data-i18n="resetDayLbl">Día de lectura del contador (1–28)</label>
-      <div class="dev-row">
-        <input type="number" id="custResetDay" min="1" max="28" value="15" />
-        <button class="btn btn-blue" onclick="saveResetDay()" data-i18n="saveBtn">Guardar</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 data-i18n="helpTitle">🆘 Soporte Técnico al Cliente</h3>
-      <a id="waLink" class="btn-wa" href="#" target="_blank">💬 <span data-i18n="waBtn">Ayuda Rápida por WhatsApp</span></a>
-
-      <label data-i18n="nameLbl">Tu Nombre</label>
-      <input type="text" id="tkName" placeholder="Ej. Juan Pérez" />
-      <label data-i18n="phoneLbl">Teléfono / WhatsApp</label>
-      <input type="tel" id="tkPhone" placeholder="809-000-0000" />
-      <label data-i18n="catLbl">Tipo de Consulta</label>
-      <select id="tkCategory">
-        <option value="Diferencia con Factura">Diferencia con Factura / Tarifa</option>
-        <option value="Pantalla sin Conexión Wi-Fi">Pantalla sin Conexión Wi-Fi</option>
-        <option value="Modo Inversor / Planta">Modo Inversor / Planta</option>
-        <option value="Garantía / Revisión Técnica">Garantía / Revisión Técnica</option>
-      </select>
-      <label data-i18n="descLbl">Describe el problema</label>
-      <textarea id="tkDesc" rows="2" placeholder="Escribe brevemente lo que sucede..."></textarea>
-      <button class="btn btn-amber" onclick="submitTicket()" data-i18n="sendTicketBtn">Enviar Ticket de Soporte</button>
-      <div class="status-box" id="tkStatus" style="display:none;"></div>
-    </div>
-  </section>
-
-  <!-- TAB 2: FIELD TECHNICIAN / INSTALLER -->
-  <section id="tab-tech" class="tab">
-    <div class="card">
-      <h3 data-i18n="techInstallTitle">🛠️ Alta de Nueva Instalación (GPS)</h3>
-      <p style="font-size:0.85rem; color:var(--muted); margin-top:0;" data-i18n="techSub">Registra el equipo en sitio para asignar automáticamente Edenorte, Edesur o Edeeste.</p>
-
-      <label data-i18n="instNameLbl">Nombre del Técnico / Estudiante</label>
-      <input type="text" id="techInstaller" placeholder="Ej. Brigada INFOTEC / ITESA" />
-      <label data-i18n="custNameLbl">Nombre del Cliente</label>
-      <input type="text" id="techCustName" placeholder="Nombre del propietario" />
-      <label data-i18n="custPhoneLbl">Teléfono del Cliente</label>
-      <input type="tel" id="techCustPhone" placeholder="809-000-0000" />
-      <label data-i18n="addrLbl">Dirección / Sector</label>
-      <input type="text" id="techAddress" placeholder="Ej. Tamboril, Santiago" />
-      <label data-i18n="resetDayLbl">Día de Corte de Factura (1–28)</label>
-      <input type="number" id="techResetDay" min="1" max="28" value="15" />
-
-      <div class="status-box" id="techGpsBox">📍 Listo para capturar ubicación GPS en sitio.</div>
-      <button class="btn btn-green" onclick="registerViaGps()" data-i18n="gpsActivateBtn">📍 Capturar GPS y Activar Equipo</button>
-    </div>
-
-    <div class="card">
-      <h3 data-i18n="diagTitle">🔬 Prueba de Diagnóstico de Pinzas CT</h3>
-      <p style="font-size:0.85rem; color:var(--muted); margin-top:0;" data-i18n="diagSub">Verifica comunicación con el servidor, polaridad de pinzas y telemetría en vivo.</p>
-      <button class="btn btn-blue" onclick="runDiagnostic()" data-i18n="runDiagBtn">Ejecutar Diagnóstico en Vivo</button>
-      <div class="status-box" id="diagResult">Esperando prueba...</div>
-    </div>
-  </section>
-
-  <!-- TAB 3: FLEET SUPPORT DESK (ADMIN) -->
-  <section id="tab-admin" class="tab">
-    <div class="card" id="adminLoginCard">
-      <h3 data-i18n="adminLockTitle">🔐 Mesa de Soporte y Flota (Admin)</h3>
-      <label data-i18n="pinLbl">PIN de Soporte Técnico</label>
-      <input type="password" id="adminPinInput" placeholder="••••" value="1978" />
-      <button class="btn btn-green" onclick="loadAdminConsole()" data-i18n="unlockBtn">Acceder a la Flota</button>
-    </div>
-
-    <div id="adminConsole" style="display:none;">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3 style="margin:0;" data-i18n="fleetTitle">📡 Equipos Activos</h3>
-          <button class="btn-sm btn-blue" onclick="loadAdminConsole()">↻ Actualizar</button>
-        </div>
-        <div id="fleetList" style="margin-top:12px;"></div>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="ticketsTitle">🎫 Tickets de Clientes</h3>
-        <div id="ticketList"></div>
-      </div>
-    </div>
-  </section>
-</div>
-
-<nav class="bottom">
-  <button class="active" onclick="switchTab('customer', this)">
-    <span class="ico">🏠</span>
-    <span data-i18n="navCust">Mi Consumo</span>
-  </button>
-  <button onclick="switchTab('tech', this)">
-    <span class="ico">🛠️</span>
-    <span data-i18n="navTech">Técnico</span>
-  </button>
-  <button onclick="switchTab('admin', this)">
-    <span class="ico">🖥️</span>
-    <span data-i18n="navAdmin">Soporte</span>
-  </button>
-</nav>
-
-<script>
-  const SUPPORT_WA = "18495857441";
-  let lang = "es";
-
-  const i18n = {
-    es: {
-      appTitle: "Monitor RD$", loadBtn: "Cargar", usedToday: "consumidos hoy",
-      monthTotal: "Acumulado del Mes", monthKwh: "Energía del Mes",
-      cycleTitle: "⚙️ Configuración de Ciclo de Facturación", resetDayLbl: "Día de lectura del contador (1–28)",
-      saveBtn: "Guardar", helpTitle: "🆘 Soporte Técnico al Cliente", waBtn: "Ayuda Rápida por WhatsApp",
-      nameLbl: "Tu Nombre", phoneLbl: "Teléfono / WhatsApp", catLbl: "Tipo de Consulta",
-      descLbl: "Describe el problema", sendTicketBtn: "Enviar Ticket de Soporte",
-      techInstallTitle: "🛠️ Alta de Nueva Instalación (GPS)",
-      techSub: "Registra el equipo en sitio para asignar automáticamente Edenorte, Edesur o Edeeste.",
-      instNameLbl: "Nombre del Técnico / Estudiante", custNameLbl: "Nombre del Cliente",
-      custPhoneLbl: "Teléfono del Cliente", addrLbl: "Dirección / Sector",
-      gpsActivateBtn: "📍 Capturar GPS y Activar Equipo",
-      diagTitle: "🔬 Prueba de Diagnóstico de Pinzas CT",
-      diagSub: "Verifica comunicación con el servidor, polaridad de pinzas y telemetría en vivo.",
-      runDiagBtn: "Ejecutar Diagnóstico en Vivo",
-      adminLockTitle: "🔐 Mesa de Soporte y Flota (Admin)", pinLbl: "PIN de Soporte Técnico",
-      unlockBtn: "Acceder a la Flota", fleetTitle: "📡 Equipos Activos", ticketsTitle: "🎫 Tickets de Clientes",
-      navCust: "Mi Consumo", navTech: "Técnico", navAdmin: "Soporte"
-    },
-    en: {
-      appTitle: "RD$ Energy Monitor", loadBtn: "Load", usedToday: "used today",
-      monthTotal: "Month-to-Date Cost", monthKwh: "Month Energy",
-      cycleTitle: "⚙️ Billing Cycle Settings", resetDayLbl: "Meter reading day of month (1–28)",
-      saveBtn: "Save", helpTitle: "🆘 Customer Technical Support", waBtn: "Quick Help on WhatsApp",
-      nameLbl: "Your Name", phoneLbl: "Phone / WhatsApp", catLbl: "Issue Category",
-      descLbl: "Describe the issue", sendTicketBtn: "Submit Support Ticket",
-      techInstallTitle: "🛠️ New Site Installation (GPS)",
-      techSub: "Register the meter on-site to auto-assign Edenorte, Edesur, or Edeeste.",
-      instNameLbl: "Technician / Student Name", custNameLbl: "Customer Name",
-      custPhoneLbl: "Customer Phone", addrLbl: "Address / Neighborhood",
-      gpsActivateBtn: "📍 Lock GPS & Activate Device",
-      diagTitle: "🔬 CT Clamp Live Diagnostic Test",
-      diagSub: "Verifies server connectivity, clamp polarity, and live telemetry.",
-      runDiagBtn: "Run Live Diagnostic",
-      adminLockTitle: "🔐 Support & Fleet Console (Admin)", pinLbl: "Support Admin PIN",
-      unlockBtn: "Unlock Fleet Console", fleetTitle: "📡 Active Devices", ticketsTitle: "🎫 Customer Tickets",
-      navCust: "My Usage", navTech: "Technician", navAdmin: "Support Desk"
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-view").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.getElementById("nav-" + tab).classList.add("active");
     }
-  };
 
-  function toggleLang() {
-    lang = lang === "es" ? "en" : "es";
-    document.querySelectorAll("[data-i18n]").forEach(el => {
-      const k = el.getAttribute("data-i18n");
-      if (i18n[lang][k]) el.innerText = i18n[lang][k];
-    });
-    loadDeviceData();
-  }
-
-  function getDevId() {
-    return (document.getElementById("globalDeviceId").value || "DEV_001").trim().toUpperCase();
-  }
-
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("id")) {
-    document.getElementById("globalDeviceId").value = urlParams.get("id").toUpperCase();
-  }
-
-  function switchTab(name, btn) {
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    document.querySelectorAll("nav.bottom button").forEach(b => b.classList.remove("active"));
-    document.getElementById("tab-" + name).classList.add("active");
-    btn.classList.add("active");
-  }
-
-  async function loadDeviceData() {
-    const id = getDevId();
-    try {
-      const res = await fetch(`/api/v1/display/${id}`);
-      const d = await res.json();
-
-      document.getElementById("gridBadge").innerText = d.status;
-      document.getElementById("utilityBadge").innerText = d.utility_name;
-      document.getElementById("todayMoney").innerText = `${d.currency} ${d.today_money.toFixed(2)}`;
-      document.getElementById("todayKwh").innerText = d.today_kwh.toFixed(2);
-      document.getElementById("monthMoney").innerText = `${d.currency} ${d.month_money.toFixed(2)}`;
-      document.getElementById("monthKwh").innerText = `${d.month_kwh.toFixed(1)} kWh`;
-      document.getElementById("custResetDay").value = d.reset_day;
-
-      const pct = Math.min(100, (d.month_kwh / 700) * 100);
-      document.getElementById("cliffBar").style.width = pct + "%";
-
-      const hero = document.getElementById("heroCard");
-      hero.className = "hero " + (d.cliff_alert || d.kwh_left_before_cliff <= 75 ? "danger" : (d.month_kwh > 300 ? "warn" : "safe"));
-
-      if (d.cliff_alert) {
-        document.getElementById("cliffText").innerText = lang === "es"
-          ? "⚠️ Límite de 700 kWh superado (Tarifa sin subsidio activa)"
-          : "⚠️ 700 kWh subsidy limit exceeded (Unsubsidized rate active)";
-      } else {
-        document.getElementById("cliffText").innerText = lang === "es"
-          ? `${d.kwh_left_before_cliff} kWh restantes antes del salto de tarifa (700 kWh)`
-          : `${d.kwh_left_before_cliff} kWh left before 700 kWh rate jump`;
-      }
-
-      const waMsg = encodeURIComponent(`Hola Soporte Monitor RD$, necesito ayuda con mi equipo ${id} (${d.utility_name}, Mes: ${d.month_kwh} kWh / ${d.currency} ${d.month_money}).`);
-      document.getElementById("waLink").href = `https://wa.me/${SUPPORT_WA}?text=${waMsg}`;
-    } catch (e) {
-      console.error(e);
+    function changeDevice() {
+      const val = document.getElementById("deviceIdInput").value.trim().toUpperCase();
+      if (!val) return;
+      currentDeviceId = val;
+      localStorage.setItem("tarifavivo_device_id", currentDeviceId);
+      document.getElementById("setupDeviceId").value = currentDeviceId;
+      refreshDashboard();
+      loadCycleHistory();
     }
-  }
 
-  async function saveResetDay() {
-    const id = getDevId();
-    const day = parseInt(document.getElementById("custResetDay").value, 10);
-    await fetch(`/api/v1/device/${id}/reset-day`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reset_day: day })
-    });
-    alert(lang === "es" ? "Día de corte actualizado." : "Billing reset day updated.");
-    loadDeviceData();
-  }
+    async function refreshDashboard() {
+      try {
+        const res = await fetch(`/api/v1/display/${encodeURIComponent(currentDeviceId)}`);
+        if (!res.ok) return;
+        const d = await res.json();
 
-  async function submitTicket() {
-    const id = getDevId();
-    const payload = {
-      device_id: id,
-      contact_name: document.getElementById("tkName").value || "Cliente",
-      contact_phone: document.getElementById("tkPhone").value || "N/A",
-      category: document.getElementById("tkCategory").value,
-      description: document.getElementById("tkDesc").value || "Solicitud de asistencia"
-    };
-    const res = await fetch("/api/v1/tickets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const tk = await res.json();
-    const box = document.getElementById("tkStatus");
-    box.style.display = "block";
-    box.innerHTML = `✅ Ticket <b>${tk.ticket_id}</b> creado. Nuestro equipo técnico revisará el equipo <b>${id}</b>.`;
-    document.getElementById("tkDesc").value = "";
-  }
+        document.getElementById("hdrUtility").textContent = d.utility_name || "Distribuidora RD";
+        const pill = document.getElementById("hdrStatus");
+        pill.textContent = d.status;
+        pill.className = d.grid_active ? "status-pill" : "status-pill inverter";
 
-  function registerViaGps() {
-    const id = getDevId();
-    const box = document.getElementById("techGpsBox");
-    if (!("geolocation" in navigator)) {
-      box.innerText = "❌ GPS no disponible en este navegador.";
-      return;
+        document.getElementById("lblCustomer").textContent = d.customer_name || d.device_id;
+        document.getElementById("lblResetDay").textContent = d.reset_day || 15;
+        document.getElementById("valTodayMoney").textContent = `RD$ ${Number(d.today_money).toFixed(2)}`;
+        document.getElementById("valTodayKwh").textContent = `${Number(d.today_kwh).toFixed(2)} kWh`;
+        document.getElementById("valMonthMoney").textContent = `RD$ ${Number(d.month_money).toFixed(2)}`;
+        document.getElementById("valMonthKwh").textContent = `${Number(d.month_kwh).toFixed(2)} kWh`;
+
+        const pct = Math.min(100, (Number(d.month_kwh) / 700.0) * 100);
+        const bar = document.getElementById("cliffBar");
+        bar.style.width = `${pct}%`;
+        bar.className = "progress-fill" + (d.cliff_alert ? " danger" : (pct > 80 ? " warn" : ""));
+
+        document.getElementById("lblCliffLeft").textContent = d.cliff_alert
+          ? "¡Subsidio perdido (>700 kWh)!"
+          : `Quedan ${Number(d.kwh_left_before_cliff).toFixed(1)} kWh`;
+        document.getElementById("lblCliffLeft").style.color = d.cliff_alert ? "var(--danger)" : "var(--accent)";
+
+        document.getElementById("valWatts").textContent = `${Math.round(d.last_watts || 0)} W`;
+        document.getElementById("valVoltage").textContent = `${Number(d.voltage || 120.5).toFixed(1)} V`;
+        document.getElementById("valLastSeen").textContent = d.last_seen ? d.last_seen.split(" ")[1] : "--";
+      } catch (e) {}
     }
-    box.innerText = "⏳ Obteniendo coordenadas GPS de alta precisión...";
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      const body = {
-        latitude: pos.coords.latitude,
-        longitude: pos.coords.longitude,
-        reset_day: parseInt(document.getElementById("techResetDay").value, 10) || 15,
-        customer_name: document.getElementById("techCustName").value,
-        customer_phone: document.getElementById("techCustPhone").value,
-        install_address: document.getElementById("techAddress").value,
-        installer_name: document.getElementById("techInstaller").value
+
+    async function loadCycleHistory() {
+      try {
+        const res = await fetch(`/api/v1/history/${encodeURIComponent(currentDeviceId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = data.history || [];
+        document.getElementById("lblHistoryCount").textContent = `${items.length} ciclo${items.length === 1 ? "" : "s"}`;
+
+        const box = document.getElementById("historyList");
+        if (!items.length) {
+          box.innerHTML = `<div style="font-size:13px; color:var(--muted); text-align:center; padding:12px 0;">
+            Aún no hay ciclos cerrados archivados. Al llegar el día de corte mensual (o al reiniciar ciclo), el resumen aparecerá aquí automáticamente.
+          </div>`;
+          return;
+        }
+
+        box.innerHTML = items.map(item => `
+          <div class="history-item">
+            <div>
+              <div class="hist-period">Ciclo ${item.period_label} · ${Number(item.total_kwh).toFixed(2)} kWh</div>
+              <div class="hist-meta">${item.utility_name} · Cierre ${item.reset_type === "auto" ? "Automático" : "Manual"} (${item.closed_at})</div>
+            </div>
+            <div class="hist-right">
+              <div class="hist-money">RD$ ${Number(item.total_money).toFixed(2)}</div>
+              <span class="badge ${item.cliff_exceeded ? "cliff" : "ok"}">
+                ${item.cliff_exceeded ? ">700 kWh" : "Subsidio OK"}
+              </span>
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {}
+    }
+
+    async function submitTicket() {
+      const payload = {
+        device_id: currentDeviceId,
+        customer_name: document.getElementById("tkName").value.trim() || "Cliente",
+        phone: document.getElementById("tkPhone").value.trim(),
+        category: document.getElementById("tkCategory").value,
+        description: document.getElementById("tkDesc").value.trim()
       };
-      const res = await fetch(`/api/v1/setup/${id}`, {
+      if (!payload.description) { alert("Por favor describe tu consulta."); return; }
+      const res = await fetch("/api/v1/tickets", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const tk = await res.json();
+        alert(`Reporte enviado (${tk.ticket_id}). Nuestro equipo te contactará pronto.`);
+        document.getElementById("tkDesc").value = "";
+      }
+    }
+
+    function activateWithGPS() {
+      const out = document.getElementById("setupResult");
+      out.textContent = "Obteniendo coordenadas GPS...";
+      if (!navigator.geolocation) { out.textContent = "GPS no disponible en este navegador."; return; }
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const did = document.getElementById("setupDeviceId").value.trim().toUpperCase() || "DEV_001";
+        const body = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          reset_day: parseInt(document.getElementById("setupResetDay").value || "15", 10),
+          customer_name: document.getElementById("setupCustomer").value.trim(),
+          customer_phone: document.getElementById("setupPhone").value.trim(),
+          location_label: document.getElementById("setupLocation").value.trim(),
+          installer_name: document.getElementById("setupInstaller").value.trim()
+        };
+        const res = await fetch(`/api/v1/setup/${encodeURIComponent(did)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          out.textContent = `✅ Activado (${data.device_id}) → ${data.assigned_utility}`;
+          currentDeviceId = did;
+          localStorage.setItem("tarifavivo_device_id", did);
+          document.getElementById("deviceIdInput").value = did;
+          refreshDashboard();
+          loadCycleHistory();
+        }
+      }, () => {
+        out.textContent = "Permiso de ubicación denegado. Activa el GPS e intenta de nuevo.";
+      });
+    }
+
+    async function loadFleet() {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const res = await fetch(`/api/v1/fleet?pin=${encodeURIComponent(pin)}`);
+      if (!res.ok) { alert("PIN incorrecto"); return; }
+      const data = await res.json();
+      document.getElementById("fleetContainer").style.display = "block";
+
+      document.getElementById("fleetList").innerHTML = (data.fleet || []).map(f => `
+        <div class="fleet-card">
+          <div style="display:flex; justify-content:space-between; font-weight:700;">
+            <span>${f.device_id} · ${f.customer_name}</span>
+            <span style="color:var(--accent);">RD$ ${Number(f.month_money).toFixed(2)}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+            ${f.utility} · ${f.month_kwh} kWh · ${f.history_count || 0} ciclos archivados
+          </div>
+          <div class="fleet-actions">
+            <button class="secondary" onclick="simStep('${f.device_id}')">+15 kWh</button>
+            <button class="secondary" onclick="fleetAction('${f.device_id}','toggle_grid')">Red/Inv</button>
+            <button class="warn" onclick="fleetAction('${f.device_id}','reset_cycle')">Reiniciar Ciclo</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("ticketList").innerHTML = (data.tickets || []).length
+        ? data.tickets.map(t => `
+          <div class="fleet-card">
+            <div style="font-weight:700; font-size:13px;">${t.ticket_id} · ${t.device_id} (${t.status})</div>
+            <div style="font-size:12px; color:var(--muted);">${t.customer_name} (${t.phone}) — ${t.category}</div>
+            <div style="font-size:13px; margin-top:4px;">${t.description}</div>
+            ${t.status === "ABIERTO" ? `<button style="margin-top:8px; padding:6px 10px; font-size:12px;" onclick="fleetAction('${t.device_id}','resolve_ticket','${t.ticket_id}')">Marcar Resuelto</button>` : ""}
+          </div>
+        `).join("")
+        : `<div style="font-size:12px; color:var(--muted);">Sin tickets pendientes.</div>`;
+    }
+
+    async function simStep(did) {
+      await fetch(`/api/v1/simulate/${encodeURIComponent(did)}?delta_kwh=15&grid_active=true&watts=1350`, { method: "POST" });
+      loadFleet();
+      if (did === currentDeviceId) refreshDashboard();
+    }
+
+    async function fleetAction(did, action, value = "") {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      await fetch(`/api/v1/fleet/${encodeURIComponent(did)}/action`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify({ pin, action, value })
       });
-      const data = await res.json();
-      box.innerHTML = `✅ <b>Equipo ${id} Activado</b><br>GPS: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}<br>Distribuidora: <b>${data.assigned_utility}</b>`;
-      loadDeviceData();
-    }, () => {
-      box.innerText = "❌ Permiso de ubicación denegado. Activa el GPS en tu celular.";
-    }, { enableHighAccuracy: true });
-  }
-
-  async function runDiagnostic() {
-    const id = getDevId();
-    const box = document.getElementById("diagResult");
-    const t0 = performance.now();
-    const res = await fetch(`/api/v1/display/${id}`);
-    const d = await res.json();
-    const ms = Math.round(performance.now() - t0);
-
-    const polarityOk = d.last_watts >= 0;
-    box.innerHTML = `
-      <b>Equipo:</b> ${id} (${d.utility_name})<br>
-      <b>Latencia Servidor:</b> ${ms} ms (OK)<br>
-      <b>Estado Fuente:</b> ${d.status}<br>
-      <b>Potencia Instantánea:</b> ${d.last_watts} W ${polarityOk ? "✅ Polaridad CT Correcta" : "⚠️ Invertir flecha de pinza CT"}<br>
-      <b>Última Comunicación:</b> ${d.last_seen || "Reciente"}
-    `;
-  }
-
-  async function loadAdminConsole() {
-    const pin = document.getElementById("adminPinInput").value;
-    const res = await fetch("/api/v1/admin/overview", { headers: { "X-Admin-Pin": pin } });
-    if (!res.ok) {
-      alert("PIN incorrecto");
-      return;
+      loadFleet();
+      if (did === currentDeviceId) {
+        refreshDashboard();
+        loadCycleHistory();
+      }
     }
-    const data = await res.json();
-    document.getElementById("adminLoginCard").style.display = "none";
-    document.getElementById("adminConsole").style.display = "block";
 
-    const fleetHtml = data.fleet.map(d => `
-      <div class="fleet-card">
-        <div style="display:flex; justify-content:space-between;">
-          <b>${d.device_id} — ${d.utility_name}</b>
-          <span class="badge">${d.grid_active ? "RED" : "INVERSOR"}</span>
-        </div>
-        <div style="font-size:0.83rem; color:var(--muted); margin:4px 0;">
-          Cliente: ${d.customer_name || "Sin asignar"} | Dir: ${d.install_address || "N/A"}<br>
-          Hoy: <b>RD$ ${d.today_money.toFixed(2)}</b> | Mes: <b>RD$ ${d.month_money.toFixed(2)} (${d.month_kwh} kWh)</b>
-        </div>
-        <div style="margin-top:8px;">
-          <button class="btn-sm btn-amber" onclick="adminAct('${d.device_id}', 'toggle_grid')">Alternar Red/Inversor</button>
-          <button class="btn-sm btn-blue" onclick="adminAct('${d.device_id}', 'reset_day')">Reiniciar Día</button>
-          <button class="btn-sm btn-red" onclick="adminAct('${d.device_id}', 'reset_cycle')">Reiniciar Mes</button>
-        </div>
-      </div>
-    `).join("");
-    document.getElementById("fleetList").innerHTML = fleetHtml || "<p>No hay equipos registrados.</p>";
-
-    const tkHtml = data.tickets.map(t => `
-      <div class="ticket-item">
-        <div style="display:flex; justify-content:space-between;">
-          <b>${t.ticket_id} (${t.device_id})</b>
-          <span class="badge">${t.status}</span>
-        </div>
-        <div style="font-size:0.83rem; margin-top:4px;">
-          <b>${t.category}</b> — ${t.contact_name} (${t.contact_phone})<br>
-          <span style="color:var(--muted);">${t.description}</span>
-        </div>
-        ${t.status === "ABIERTO" ? `<button class="btn-sm btn-green" style="margin-top:6px;" onclick="closeTk('${t.ticket_id}')">Marcar Resuelto</button>` : ""}
-      </div>
-    `).join("");
-    document.getElementById("ticketList").innerHTML = tkHtml || "<p style='color:var(--muted);'>Sin tickets abiertos.</p>";
-  }
-
-  async function adminAct(devId, action) {
-    const pin = document.getElementById("adminPinInput").value;
-    await fetch(`/api/v1/admin/device/${devId}/action`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Admin-Pin": pin },
-      body: JSON.stringify({ action })
-    });
-    loadAdminConsole();
-    loadDeviceData();
-  }
-
-  async function closeTk(tkId) {
-    const pin = document.getElementById("adminPinInput").value;
-    await fetch(`/api/v1/admin/tickets/${tkId}/close`, {
-      method: "POST",
-      headers: { "X-Admin-Pin": pin }
-    });
-    loadAdminConsole();
-  }
-
-  loadDeviceData();
-  setInterval(loadDeviceData, 15000);
-</script>
+    refreshDashboard();
+    loadCycleHistory();
+    setInterval(refreshDashboard, 10000);
+  </script>
 </body>
 </html>
