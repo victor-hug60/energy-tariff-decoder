@@ -1,778 +1,781 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TARIFAVIVO — Monitor Eléctrico RD</title>
-  <style>
-    :root {
-      --bg: #081221;
-      --card: #102038;
-      --card-border: #1e375a;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --green-bg: rgba(16, 185, 129, 0.16);
-      --yellow: #f59e0b;
-      --yellow-bg: rgba(245, 158, 11, 0.18);
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.18);
-      --blue: #38bdf8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
-    .header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 14px 16px; background: #0c182c; border-bottom: 1px solid var(--card-border);
-      position: sticky; top: 0; z-index: 20;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; letter-spacing: 0.4px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .header-right { display: flex; align-items: center; gap: 8px; }
-    .lang-btn {
-      background: #182c4a; color: #e2e8f0; border: 1px solid #2d4c78;
-      border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
-    }
-    .status-pill {
-      padding: 5px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
-      text-transform: uppercase; letter-spacing: 0.4px;
-    }
-    .pill-grid { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
-    .pill-inv { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TARIFAVIVO | Monitor Eléctrico RD</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #151e32;
+    --card-border: #24324d;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --orange: #f97316;
+    --red: #ef4444;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; background: #0f172a; border-bottom: 1px solid var(--card-border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .lang-btn {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .status-pill {
+    padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .pill-grid { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .pill-inv { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.5); }
 
-    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
-    .card {
-      background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 14px; padding: 14px; margin-bottom: 12px;
-    }
-    .device-row { display: flex; gap: 8px; align-items: center; }
-    input, select {
-      width: 100%; background: #091526; color: var(--text);
-      border: 1px solid #26436b; border-radius: 10px; padding: 10px 12px; font-size: 0.92rem;
-    }
-    .btn {
-      background: var(--green); color: #052016; border: none; border-radius: 10px;
-      padding: 10px 14px; font-weight: 800; font-size: 0.88rem; cursor: pointer; white-space: nowrap;
-    }
-    .btn-blue { background: var(--blue); color: #061c2e; }
-    .btn-yellow { background: var(--yellow); color: #241502; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-outline { background: transparent; color: var(--text); border: 1px solid #355887; }
-    .btn-full { width: 100%; margin-top: 8px; }
+  .container { padding: 14px; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 14px;
+  }
+  .device-row { display: flex; gap: 8px; align-items: center; }
+  .input {
+    width: 100%; background: #0b1120; border: 1px solid #334155; color: var(--text);
+    padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none;
+  }
+  .btn {
+    background: var(--green); color: #06281e; border: none; padding: 10px 14px;
+    border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-amber { background: var(--yellow); color: #1f1300; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-orange { background: var(--orange); color: #fff; }
+  .btn-ghost { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+  .sub-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
 
-    .sub-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .stat-card {
-      background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 14px; padding: 14px;
-    }
-    .stat-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.5px; }
-    .stat-val { font-size: 1.55rem; font-weight: 800; margin: 6px 0 2px; color: #fff; }
-    .stat-sub { font-size: 0.82rem; color: var(--blue); font-weight: 600; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 700; }
+  .metric-val { font-size: 26px; font-weight: 900; margin: 4px 0 2px; }
+  .metric-sub { font-size: 12px; color: #cbd5e1; }
 
-    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
-    .progress-title { font-weight: 700; font-size: 0.9rem; }
-    .badge-rem {
-      font-size: 0.74rem; font-weight: 700; padding: 4px 8px; border-radius: 8px;
-      background: var(--green-bg); color: var(--green);
-    }
-    .bar-track { width: 100%; height: 12px; background: #091526; border-radius: 999px; overflow: hidden; border: 1px solid #1e375a; }
-    .bar-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.35s ease, background 0.35s ease; }
+  .cliff-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .cliff-title { font-size: 14px; font-weight: 800; }
+  .cliff-badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 8px; }
+  .badge-green { background: rgba(16,185,129,0.18); color: #34d399; }
+  .badge-yellow { background: rgba(245,158,11,0.22); color: #fbbf24; }
+  .badge-red { background: rgba(239,68,68,0.24); color: #f87171; }
 
-    .metrics-row { display: flex; justify-content: space-around; text-align: center; }
-    .metric-box small { display: block; color: var(--muted); font-size: 0.76rem; margin-bottom: 4px; }
-    .metric-box strong { font-size: 1.15rem; }
+  .bar-bg { width: 100%; height: 12px; background: #0b1120; border-radius: 999px; overflow: hidden; border: 1px solid #26344f; }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.35s ease, background 0.35s ease; }
 
-    .history-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 0; border-bottom: 1px solid #1a3050; font-size: 0.84rem;
-    }
-    .history-item:last-child { border-bottom: none; }
-    .disclaimer { font-size: 0.72rem; color: #64748b; text-align: center; line-height: 1.35; margin-top: 8px; padding: 0 8px; }
+  .live-stats { display: flex; justify-content: space-around; text-align: center; }
+  .stat-val { font-size: 18px; font-weight: 800; margin-top: 3px; }
 
-    .tab-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #0c182c;
-      border-top: 1px solid var(--card-border); display: flex; justify-content: space-around;
-      padding: 8px 0; z-index: 30;
-    }
-    .tab-btn {
-      background: none; border: none; color: var(--muted); font-size: 0.78rem;
-      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
-    }
-    .tab-btn.active { color: var(--green); }
-    .view { display: none; }
-    .view.active { display: block; }
+  .cycle-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #1e293b; font-size: 13px;
+  }
+  .cycle-item:last-child { border-bottom: none; }
 
-    .field-group { margin-bottom: 10px; }
-    .field-group label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .admin-box { border-top: 1px solid #223d63; margin-top: 14px; padding-top: 14px; }
-    .section-title { font-size: 0.95rem; font-weight: 800; margin-bottom: 8px; color: var(--blue); }
-    .toast {
-      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; color: #fff; border: 1px solid var(--green);
-      padding: 8px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-      display: none; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.45);
-    }
-  </style>
+  .disclaimer {
+    text-align: center; font-size: 11px; color: #64748b; line-height: 1.4; padding: 4px 10px;
+  }
+
+  .tab-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a;
+    border-top: 1px solid var(--card-border); display: flex; justify-content: space-around;
+    padding: 8px 0 12px; z-index: 30;
+  }
+  .tab-btn {
+    background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .tab-btn.active { color: var(--green); }
+  .hidden { display: none !important; }
+  .form-group { margin-bottom: 12px; }
+  .form-label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+  .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .watcher-box {
+    background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  }
+  .watcher-alert {
+    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55);
+  }
+</style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="brand">
-      <span class="dot" id="headerDot"></span>
-      <span>TARIFAVIVO</span>
+<div class="header">
+  <div class="brand" translate="no">
+    <span class="brand-dot" id="brandDot"></span>
+    <span>TARIFAVIVO</span>
+  </div>
+  <div class="header-right">
+    <button class="lang-btn" id="langToggle" translate="no" onclick="toggleLang()">EN</button>
+    <span class="status-pill pill-grid" id="gridBadge">RED ACTIVA</span>
+  </div>
+</div>
+
+<!-- TAB 1: MI CONSUMO -->
+<div id="tab-usage" class="container">
+  <div class="card">
+    <div class="device-row">
+      <input id="deviceIdInput" class="input" value="DEV_001" placeholder="DEV_001">
+      <button class="btn" id="btnLoad" onclick="loadDevice()">Cargar</button>
     </div>
-    <div class="header-right">
-      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
-      <span class="status-pill pill-grid" id="gridPill">RED ACTIVA</span>
+    <div class="sub-row">
+      <span id="utilityLabel">Edenorte Dominicana</span>
+      <span id="clientLabel">Cliente Piloto</span>
+    </div>
+    <div class="sub-row" style="margin-top:4px;">
+      <span id="tariffTypeNote" style="color:#60a5fa; font-weight:600;">Tarifa Escalonada BTS-1</span>
+      <span id="rateInfoNote"></span>
     </div>
   </div>
 
-  <div class="container">
-    <!-- TAB 1: MY USAGE -->
-    <div id="view-usage" class="view active">
-      <div class="card">
-        <div class="device-row">
-          <input type="text" id="deviceIdInput" value="DEV_001" placeholder="DEV_001" />
-          <button class="btn" id="loadBtn" onclick="loadDevice()">Cargar</button>
-        </div>
-        <div class="sub-row">
-          <span id="utilityLabel">Edenorte Dominicana</span>
-          <span id="clientLabel">Cliente Piloto</span>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="stat-card">
-          <div class="stat-label" id="lblToday">CONSUMO DE HOY</div>
-          <div class="stat-val" id="todayPesos">RD$ 0.00</div>
-          <div class="stat-sub" id="todayKwh">0.00 kWh</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label" id="lblCycle">CICLO DE FACTURACIÓN</div>
-          <div class="stat-val" id="cyclePesos">RD$ 40.33</div>
-          <div class="stat-sub" id="cycleKwh">0.00 kWh</div>
-        </div>
-      </div>
-
-      <div class="card" id="cliffCard">
-        <div class="progress-header">
-          <span class="progress-title" id="barTitle">Escalón Subsidio 700 kWh</span>
-          <span class="badge-rem" id="barBadge">Faltan 700.0 kWh</span>
-        </div>
-        <div class="bar-track">
-          <div class="bar-fill" id="barFill"></div>
-        </div>
-        <div class="sub-row">
-          <span id="resetDayText">Día de corte: 15</span>
-          <span id="updatedText">Actualizado: --</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="metrics-row">
-          <div class="metric-box">
-            <small id="lblPower">Potencia Activa</small>
-            <strong id="powerVal">0 W</strong>
-          </div>
-          <div class="metric-box">
-            <small id="lblVoltage">Voltaje de Línea</small>
-            <strong id="voltageVal">120.0 V</strong>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="progress-title" id="lblHistory" style="margin-bottom:8px;">Historial de Ciclos (Archivo)</div>
-        <div id="historyList" style="font-size:0.84rem; color:var(--muted);">Aún no hay ciclos archivados.</div>
-      </div>
-
-      <p class="disclaimer" id="disclaimerText">
-        Solo para fines informativos y de gestión del hogar. No sustituye el medidor oficial de la distribuidora ni la certificación de INDOCAL.
-      </p>
+  <div class="grid-2">
+    <div class="card">
+      <div class="metric-label" id="lblToday">CONSUMO DE HOY</div>
+      <div class="metric-val" id="todayPesos">RD$ 0.00</div>
+      <div class="metric-sub" id="todayKwh">0.00 kWh</div>
     </div>
-
-    <!-- TAB 2: INSTALLER SETUP -->
-    <div id="view-installer" class="view">
-      <div class="card">
-        <div class="section-title" id="instTitle">Configuración de Instalación</div>
-        <div class="field-group">
-          <label id="lblInstDev">ID del Dispositivo</label>
-          <input type="text" id="instDeviceId" value="DEV_001" />
-        </div>
-        <div class="field-group">
-          <label id="lblInstClient">Nombre del Cliente / Vivienda</label>
-          <input type="text" id="instClientName" placeholder="Ej. Casa Tamboril / Villa Bávaro" />
-        </div>
-        <div class="field-group">
-          <label id="lblInstUtil">Distribuidora / Sector Eléctrico</label>
-          <select id="instUtilitySelect" onchange="onUtilitySelectChange()">
-            <option value="AUTO">Auto-Detectar por GPS (Recomendado)</option>
-            <option value="Edenorte">Edenorte (Santiago / Cibao / Puerto Plata)</option>
-            <option value="Edesur">Edesur (Santo Domingo Oeste / Sur)</option>
-            <option value="Edeeste">Edeeste (Santo Domingo Este / La Romana)</option>
-            <option value="CEPM">CEPM (Punta Cana / Bávaro / Cap Cana — Tarifa Plana)</option>
-            <option value="PPEL">PPEL (Costambar / Cofresí, Puerto Plata — Tarifa Plana)</option>
-            <option value="CEB">CEB (Bayahíbe / Dominicus — Tarifa Plana)</option>
-            <option value="Luz y Fuerza">Luz y Fuerza (Las Terrenas, Samaná — Tarifa Plana)</option>
-          </select>
-        </div>
-        <div class="field-group" id="budgetGroup" style="display:none;">
-          <label id="lblInstBudget">Presupuesto Mensual Objetivo (RD$)</label>
-          <input type="number" id="instBudget" value="15000" min="500" step="500" />
-        </div>
-        <div class="field-group">
-          <label id="lblInstReset">Día de Corte Mensual (1 - 28)</label>
-          <input type="number" id="instResetDay" value="15" min="1" max="28" />
-        </div>
-        <button class="btn btn-blue btn-full" id="btnAutoGps" onclick="setupWithGPS()">📍 Auto-Detectar GPS y Guardar</button>
-        <button class="btn btn-full" id="btnManualSave" onclick="setupManual()">💾 Guardar Configuración</button>
-      </div>
+    <div class="card" id="cycleCard">
+      <div class="metric-label" id="lblCycle">CICLO ACTUAL</div>
+      <div class="metric-val" id="cyclePesos">RD$ 40.33</div>
+      <div class="metric-sub" id="cycleKwh">0.00 kWh</div>
     </div>
+  </div>
 
-    <!-- TAB 3: SUPPORT & ADMIN TARIFF EDITOR (PIN 1978) -->
-    <div id="view-support" class="view">
-      <div class="card" id="pinGateCard">
-        <div class="section-title" id="supLockTitle">Mesa de Soporte y Administración</div>
-        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;" id="supLockDesc">
-          Ingrese el PIN de técnico/administrador para pruebas de color, reinicio de ciclo y edición de tarifas.
-        </p>
-        <div class="device-row">
-          <input type="password" id="adminPinInput" placeholder="PIN (1978)" maxlength="8" />
-          <button class="btn" id="btnUnlock" onclick="unlockSupport()">Entrar</button>
-        </div>
+  <div class="card" id="cliffCard">
+    <div class="cliff-header">
+      <span class="cliff-title" id="cliffTitle">Escalón Subsidio 700 kWh</span>
+      <span class="cliff-badge badge-green" id="cliffBadge">Faltan 700.0 kWh</span>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-fill" id="cliffBar" style="width:0%; background: var(--green);"></div>
+    </div>
+    <div class="sub-row">
+      <span id="resetDayText">Día de corte: 15</span>
+      <span id="updatedAtText">Actualizado: --</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="live-stats">
+      <div>
+        <div class="metric-label" id="lblPower">POTENCIA ACTIVA</div>
+        <div class="stat-val" id="powerWatts">0 W</div>
       </div>
-
-      <div class="card" id="supportPanel" style="display:none;">
-        <div class="section-title" id="demoColorTitle">Vista Rápida de Colores y Alertas</div>
-        <div class="demo-grid">
-          <button class="btn" onclick="runDemo(120, 120.5)">🟢 120 kWh (Normal)</button>
-          <button class="btn btn-yellow" onclick="runDemo(650, 120.5)">🟡 650 kWh (Aviso)</button>
-          <button class="btn btn-red" onclick="runDemo(725, 120.5)">🔴 725 kWh (Escalón)</button>
-          <button class="btn btn-outline" onclick="toggleInverterDemo()">🟠 Red / Inversor</button>
-        </div>
-        <button class="btn btn-outline btn-full" onclick="resetCycleDemo()">↺ Reiniciar Ciclo (0 kWh)</button>
-
-        <!-- ADMIN TARIFF RATE EDITOR -->
-        <div class="admin-box">
-          <div class="section-title" id="adminEditorTitle">Editor de Tarifas por Sector (SIE / Privadas)</div>
-          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;" id="adminEditorDesc">
-            Seleccione una distribuidora para cargar sus tarifas actuales, modificarlas y actualizar toda la red en tiempo real.
-          </p>
-          <div class="field-group">
-            <label id="lblEditSector">Sector / Distribuidora</label>
-            <select id="editSectorSelect" onchange="loadSectorIntoForm()">
-              <option value="Edenorte">Edenorte (Escalonada BTS-1)</option>
-              <option value="Edesur">Edesur (Escalonada BTS-1)</option>
-              <option value="Edeeste">Edeeste (Escalonada BTS-1)</option>
-              <option value="CEPM">CEPM Punta Cana / Bávaro (Tarifa Plana)</option>
-              <option value="PPEL">PPEL Costambar / Puerto Plata (Tarifa Plana)</option>
-              <option value="CEB">CEB Bayahíbe / Dominicus (Tarifa Plana)</option>
-              <option value="Luz y Fuerza">Luz y Fuerza Las Terrenas (Tarifa Plana)</option>
-            </select>
-          </div>
-
-          <div id="tieredFields">
-            <div class="grid-2">
-              <div class="field-group">
-                <label>0 - 200 kWh (RD$)</label>
-                <input type="number" step="0.01" id="rateT1" />
-              </div>
-              <div class="field-group">
-                <label>201 - 300 kWh (RD$)</label>
-                <input type="number" step="0.01" id="rateT2" />
-              </div>
-              <div class="field-group">
-                <label>301 - 700 kWh (RD$)</label>
-                <input type="number" step="0.01" id="rateT3" />
-              </div>
-              <div class="field-group">
-                <label>&gt; 700 kWh Retroactivo (RD$)</label>
-                <input type="number" step="0.01" id="rateCliff" />
-              </div>
-            </div>
-            <div class="field-group">
-              <label id="lblFixedCharge">Cargo Fijo Mensual (RD$)</label>
-              <input type="number" step="0.01" id="rateFixed" />
-            </div>
-          </div>
-
-          <div id="flatFields" style="display:none;">
-            <div class="grid-2">
-              <div class="field-group">
-                <label id="lblFlatRate">Tarifa Plana (RD$ / kWh)</label>
-                <input type="number" step="0.01" id="rateFlat" />
-              </div>
-              <div class="field-group">
-                <label id="lblFlatFixed">Cargo Fijo Mensual (RD$)</label>
-                <input type="number" step="0.01" id="rateFlatFixed" />
-              </div>
-            </div>
-          </div>
-
-          <button class="btn btn-blue btn-full" id="btnSaveTariff" onclick="saveTariffChanges()">
-            ✅ Guardar y Publicar Tarifa en Vivo
-          </button>
-        </div>
+      <div>
+        <div class="metric-label" id="lblVoltage">VOLTAJE LÍNEA</div>
+        <div class="stat-val" id="lineVoltage">120.0 V</div>
       </div>
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
-  <div class="tab-bar">
-    <button class="tab-btn active" id="tab-usage" onclick="switchTab('usage')">
-      <span>⚡</span><span id="navUsage">Mi Consumo</span>
-    </button>
-    <button class="tab-btn" id="tab-installer" onclick="switchTab('installer')">
-      <span>🛠️</span><span id="navInstaller">Instalador</span>
-    </button>
-    <button class="tab-btn" id="tab-support" onclick="switchTab('support')">
-      <span>🛡️</span><span id="navSupport">Soporte</span>
-    </button>
+  <div class="card">
+    <div class="cliff-title" id="lblHistory" style="margin-bottom:8px;">Historial de Ciclos (24 Meses)</div>
+    <div id="historyList" style="font-size:13px; color:var(--muted);">Sin ciclos archivados todavía.</div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="disclaimer" id="lblDisclaimer">
+    Uso informativo y gestión del hogar. No sustituye el medidor oficial ni la certificación INDOCAL.
+  </div>
+</div>
 
-  <script>
-    const API_BASE = window.location.origin;
-    let lang = localStorage.getItem("tv_lang") || "es";
-    let currentData = null;
-    let allTariffs = {};
-    let isGridActive = true;
+<!-- TAB 2: INSTALADOR -->
+<div id="tab-installer" class="container hidden">
+  <div class="card">
+    <div class="cliff-title" id="lblInstTitle" style="margin-bottom:12px;">Configuración de Instalación</div>
 
-    const I18N = {
-      es: {
-        langBtn: "EN",
-        gridActive: "RED ACTIVA",
-        invMode: "MODO INVERSOR",
-        load: "Cargar",
-        today: "CONSUMO DE HOY",
-        cycle: "CICLO DE FACTURACIÓN",
-        cliffTitle: "Escalón Subsidio 700 kWh",
-        budgetTitle: "Presupuesto Mensual (RD$)",
-        remKwh: (v) => `Faltan ${v.toFixed(1)} kWh`,
-        overCliff: "⚠️ ESCALÓN 700 kWh SUPERADO",
-        remBudget: (v) => `Quedan RD$ ${v.toFixed(0)}`,
-        overBudget: "⚠️ PRESUPUESTO SUPERADO",
-        resetDay: (d) => `Día de corte: ${d}`,
-        updated: (t) => `Actualizado: ${t}`,
-        power: "Potencia Activa",
-        voltage: "Voltaje de Línea",
-        history: "Historial de Ciclos (Archivo)",
-        noHistory: "Aún no hay ciclos archivados.",
-        disclaimer: "Solo para fines informativos y de gestión del hogar. No sustituye el medidor oficial de la distribuidora ni la certificación de INDOCAL.",
-        navUsage: "Mi Consumo",
-        navInstaller: "Instalador",
-        navSupport: "Soporte",
-        instTitle: "Configuración de Instalación",
-        instDev: "ID del Dispositivo",
-        instClient: "Nombre del Cliente / Vivienda",
-        instUtil: "Distribuidora / Sector Eléctrico",
-        instBudget: "Presupuesto Mensual Objetivo (RD$)",
-        instReset: "Día de Corte Mensual (1 - 28)",
-        autoGps: "📍 Auto-Detectar GPS y Guardar",
-        manualSave: "💾 Guardar Configuración",
-        supLockTitle: "Mesa de Soporte y Administración",
-        supLockDesc: "Ingrese el PIN de técnico/administrador para pruebas de color, reinicio de ciclo y edición de tarifas.",
-        unlock: "Entrar",
-        demoTitle: "Vista Rápida de Colores y Alertas",
-        editorTitle: "Editor de Tarifas por Sector (SIE / Privadas)",
-        editorDesc: "Seleccione una distribuidora para cargar sus tarifas actuales, modificarlas y actualizar toda la red en tiempo real.",
-        editSector: "Sector / Distribuidora",
-        saveTariff: "✅ Guardar y Publicar Tarifa en Vivo"
-      },
-      en: {
-        langBtn: "ES",
-        gridActive: "ACTIVE GRID",
-        invMode: "INVERTER MODE",
-        load: "Load",
-        today: "TODAY'S USAGE",
-        cycle: "BILLING CYCLE",
-        cliffTitle: "700 kWh Subsidy Cliff",
-        budgetTitle: "Monthly Peso Budget (RD$)",
-        remKwh: (v) => `${v.toFixed(1)} kWh remaining`,
-        overCliff: "⚠️ 700 kWh CLIFF EXCEEDED",
-        remBudget: (v) => `RD$ ${v.toFixed(0)} left`,
-        overBudget: "⚠️ BUDGET EXCEEDED",
-        resetDay: (d) => `Billing reset day: ${d}`,
-        updated: (t) => `Updated: ${t}`,
-        power: "Active Power",
-        voltage: "Line Voltage",
-        history: "Past Billing Cycles (Archive)",
-        noHistory: "No archived billing cycles yet.",
-        disclaimer: "For informational and household management use only. Does not replace the official utility revenue meter or INDOCAL certification.",
-        navUsage: "My Usage",
-        navInstaller: "Installer",
-        navSupport: "Support",
-        instTitle: "Installer Setup",
-        instDev: "Device ID",
-        instClient: "Client / Property Name",
-        instUtil: "Utility / Electricity Sector",
-        instBudget: "Monthly Target Budget (RD$)",
-        instReset: "Monthly Billing Reset Day (1 - 28)",
-        autoGps: "📍 Auto-Detect GPS & Save",
-        manualSave: "💾 Save Configuration",
-        supLockTitle: "Support & Admin Tariff Desk",
-        supLockDesc: "Enter technician/admin PIN for color previews, cycle reset, and live sector tariff rate editing.",
-        unlock: "Unlock",
-        demoTitle: "Quick Color & Cliff Preview",
-        editorTitle: "Sector Tariff Rate Editor (SIE / Private)",
-        editorDesc: "Select a utility sector to load its live rates, edit numbers, and publish updates across the fleet.",
-        editSector: "Utility Sector",
-        saveTariff: "✅ Save & Publish Live Tariff"
-      }
-    };
+    <div class="form-group">
+      <label class="form-label" id="lblInstDev">ID del Dispositivo</label>
+      <input id="instDeviceId" class="input" value="DEV_001">
+    </div>
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2800);
-    }
+    <div class="form-group">
+      <label class="form-label" id="lblInstClient">Nombre del Cliente / Vivienda</label>
+      <input id="instClientName" class="input" value="Cliente Piloto">
+    </div>
 
-    function toggleLang() {
-      lang = lang === "es" ? "en" : "es";
-      localStorage.setItem("tv_lang", lang);
-      applyTranslations();
-      if (currentData) renderDevice(currentData);
-    }
+    <div class="form-group">
+      <label class="form-label" id="lblInstUtil">Distribuidora / Sector Eléctrico</label>
+      <select id="instUtility" class="input" onchange="toggleBudgetVisibility()">
+        <option value="AUTO">Auto-Detectar por GPS (Recomendado)</option>
+        <option value="Edenorte">Edenorte (Santiago / Cibao / Puerto Plata Ciudad)</option>
+        <option value="Edesur">Edesur (Santo Domingo Oeste / Sur)</option>
+        <option value="Edeeste">Edeeste (Santo Domingo Este / La Romana)</option>
+        <option value="CEPM">CEPM (Punta Cana / Bávaro / Cap Cana — Tarifa Plana)</option>
+        <option value="PPEL">PPEL (Costambar / Cofresí Puerto Plata — Tarifa Plana)</option>
+        <option value="CEB">CEB (Bayahíbe / Dominicus — Tarifa Plana)</option>
+        <option value="Luz y Fuerza">Luz y Fuerza (Las Terrenas / Samaná — Tarifa Plana)</option>
+      </select>
+    </div>
 
-    function applyTranslations() {
-      const t = I18N[lang];
-      document.getElementById("langBtn").textContent = t.langBtn;
-      document.getElementById("loadBtn").textContent = t.load;
-      document.getElementById("lblToday").textContent = t.today;
-      document.getElementById("lblCycle").textContent = t.cycle;
-      document.getElementById("lblPower").textContent = t.power;
-      document.getElementById("lblVoltage").textContent = t.voltage;
-      document.getElementById("lblHistory").textContent = t.history;
-      document.getElementById("disclaimerText").textContent = t.disclaimer;
-      document.getElementById("navUsage").textContent = t.navUsage;
-      document.getElementById("navInstaller").textContent = t.navInstaller;
-      document.getElementById("navSupport").textContent = t.navSupport;
-      document.getElementById("instTitle").textContent = t.instTitle;
-      document.getElementById("lblInstDev").textContent = t.instDev;
-      document.getElementById("lblInstClient").textContent = t.instClient;
-      document.getElementById("lblInstUtil").textContent = t.instUtil;
-      document.getElementById("lblInstBudget").textContent = t.instBudget;
-      document.getElementById("lblInstReset").textContent = t.instReset;
-      document.getElementById("btnAutoGps").textContent = t.autoGps;
-      document.getElementById("btnManualSave").textContent = t.manualSave;
-      document.getElementById("supLockTitle").textContent = t.supLockTitle;
-      document.getElementById("supLockDesc").textContent = t.supLockDesc;
-      document.getElementById("btnUnlock").textContent = t.unlock;
-      document.getElementById("demoColorTitle").textContent = t.demoTitle;
-      document.getElementById("adminEditorTitle").textContent = t.editorTitle;
-      document.getElementById("adminEditorDesc").textContent = t.editorDesc;
-      document.getElementById("lblEditSector").textContent = t.editSector;
-      document.getElementById("btnSaveTariff").textContent = t.saveTariff;
-    }
+    <div class="form-group" id="budgetGroup">
+      <label class="form-label" id="lblInstBudget">Presupuesto Mensual Meta (RD$ — Zonas Tarifa Plana)</label>
+      <input id="instBudget" type="number" class="input" value="15000" min="1000" step="500">
+    </div>
 
-    function switchTab(tab) {
-      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById("view-" + tab).classList.add("active");
-      document.getElementById("tab-" + tab).classList.add("active");
-      if (tab === "installer") {
-        document.getElementById("instDeviceId").value = document.getElementById("deviceIdInput").value.trim() || "DEV_001";
-      }
-      if (tab === "support") {
-        fetchAllTariffs();
-      }
-    }
+    <div class="form-group">
+      <label class="form-label" id="lblInstReset">Día de Corte Mensual (1 – 28)</label>
+      <input id="instResetDay" type="number" class="input" value="15" min="1" max="28">
+    </div>
 
-    function onUtilitySelectChange() {
-      const val = document.getElementById("instUtilitySelect").value;
-      const isFlat = ["CEPM", "PPEL", "CEB", "Luz y Fuerza"].includes(val);
-      document.getElementById("budgetGroup").style.display = isFlat ? "block" : "none";
-    }
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-blue" style="flex:1;" id="btnGps" onclick="saveInstaller(true)">Auto-Detectar GPS</button>
+      <button class="btn" style="flex:1;" id="btnSaveInst" onclick="saveInstaller(false)">Guardar</button>
+    </div>
+    <div id="instStatus" style="margin-top:10px; font-size:12px; color:#34d399;"></div>
+  </div>
+</div>
 
-    async function loadDevice() {
-      const devId = document.getElementById("deviceIdInput").value.trim() || "DEV_001";
-      try {
-        const res = await fetch(`${API_BASE}/api/v1/status/${encodeURIComponent(devId)}`);
-        if (!res.ok) throw new Error("Not found");
-        const data = await res.json();
-        currentData = data;
-        renderDevice(data);
-        loadHistory(devId);
-      } catch (e) {
-        showToast(lang === "es" ? "Dispositivo no encontrado" : "Device not found");
-      }
-    }
+<!-- TAB 3: SOPORTE & ADMIN -->
+<div id="tab-support" class="container hidden">
+  <div class="card" id="pinCard">
+    <div class="cliff-title" id="lblPinTitle" style="margin-bottom:10px;">Acceso Técnico & Administrador</div>
+    <div class="device-row">
+      <input id="pinInput" type="password" inputmode="numeric" class="input" placeholder="PIN (1978)">
+      <button class="btn" id="btnUnlock" onclick="unlockSupport()">Entrar</button>
+    </div>
+    <div id="pinError" style="color:var(--red); font-size:12px; margin-top:6px;"></div>
+  </div>
 
-    function renderDevice(d) {
-      const t = I18N[lang];
-      const pill = document.getElementById("gridPill");
-      const dot = document.getElementById("headerDot");
-      isGridActive = (d.voltage_v || 120) >= 85;
+  <div id="adminPanel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
 
-      if (isGridActive) {
-        pill.textContent = t.gridActive;
-        pill.className = "status-pill pill-grid";
-        dot.style.background = "var(--green)";
-        dot.style.boxShadow = "0 0 8px var(--green)";
-      } else {
-        pill.textContent = t.invMode;
-        pill.className = "status-pill pill-inv";
-        dot.style.background = "var(--yellow)";
-        dot.style.boxShadow = "0 0 8px var(--yellow)";
-      }
+    <!-- AUTOMATIC RATE WATCHER CARD -->
+    <div class="card" id="watcherCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="cliff-title" id="lblWatcherTitle">Vigilante Automático SIE / CEPM</span>
+        <button class="btn btn-blue" style="padding:6px 10px; font-size:11px;" id="btnScanNow" onclick="runWatcherScan()">Escanear Ahora</button>
+      </div>
+      <div id="watcherStatusText" style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+        Monitoreo diario activo (cepm.com.do y sie.gob.do).
+      </div>
+      <div id="watcherPendingBox" class="watcher-box watcher-alert hidden">
+        <div style="font-size:12px; font-weight:800; color:#fbbf24; margin-bottom:4px;" id="watcherPendingTitle">
+          ¡Cambio de Tarifa Detectado!
+        </div>
+        <div id="watcherPendingDetail" style="font-size:12px; color:#f8fafc; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" style="flex:1;" id="btnApproveRate" onclick="resolveWatcher(true)">Aprobar y Aplicar</button>
+          <button class="btn btn-ghost" style="flex:1;" id="btnDismissRate" onclick="resolveWatcher(false)">Descartar</button>
+        </div>
+      </div>
+    </div>
 
-      document.getElementById("utilityLabel").textContent = d.utility_display || d.utility || "Edenorte Dominicana";
-      document.getElementById("clientLabel").textContent = d.client_name || (lang === "es" ? "Cliente Piloto" : "Pilot Client");
+    <!-- 1-TAP COLOR & CLIFF PREVIEW -->
+    <div class="card">
+      <div class="cliff-title" id="lblDemoTitle">Simulador Rápido de Colores y Alertas</div>
+      <div class="demo-grid">
+        <button class="btn" onclick="demoSetKwh(120)">🟢 120 kWh (Normal)</button>
+        <button class="btn btn-amber" onclick="demoSetKwh(650)">🟡 650 kWh (Aviso)</button>
+        <button class="btn btn-red" onclick="demoSetKwh(725)">🔴 725 kWh (Escalón)</button>
+        <button class="btn btn-orange" onclick="demoToggleInverter()">🟠 Red / Inversor</button>
+      </div>
+      <button class="btn btn-ghost" style="width:100%; margin-top:8px;" id="btnResetCycle" onclick="demoReset()">↺ Reiniciar Ciclo (0 kWh)</button>
+    </div>
 
-      const todayKwh = Number(d.today_kwh || 0);
-      const cycleKwh = Number(d.cycle_kwh || 0);
-      const cyclePesos = Number(d.cycle_pesos || 0);
-      const todayPesos = Number(d.today_pesos || 0);
+    <!-- MANUAL SECTOR RATE EDITOR -->
+    <div class="card">
+      <div class="cliff-title" id="lblRateEditorTitle" style="margin-bottom:10px;">Editor Manual de Tarifas por Sector</div>
+      <div class="form-group">
+        <label class="form-label" id="lblEditSector">Seleccionar Sector / Distribuidora</label>
+        <select id="editSectorSelect" class="input" onchange="populateRateForm()">
+          <option value="Edenorte">Edenorte (Escalonada)</option>
+          <option value="Edesur">Edesur (Escalonada)</option>
+          <option value="Edeeste">Edeeste (Escalonada)</option>
+          <option value="CEPM">CEPM Punta Cana (Plana)</option>
+          <option value="PPEL">PPEL Costambar Puerto Plata (Plana)</option>
+          <option value="CEB">CEB Bayahíbe (Plana)</option>
+          <option value="Luz y Fuerza">Luz y Fuerza Las Terrenas (Plana)</option>
+        </select>
+      </div>
 
-      document.getElementById("todayPesos").textContent = `RD$ ${todayPesos.toFixed(2)}`;
-      document.getElementById("todayKwh").textContent = `${todayKwh.toFixed(2)} kWh`;
-      document.getElementById("cyclePesos").textContent = `RD$ ${cyclePesos.toFixed(2)}`;
-      document.getElementById("cycleKwh").textContent = `${cycleKwh.toFixed(2)} kWh`;
-      document.getElementById("powerVal").textContent = `${Math.round(d.power_w || 0)} W`;
-      document.getElementById("voltageVal").textContent = `${Number(d.voltage_v || 120).toFixed(1)} V`;
-      document.getElementById("resetDayText").textContent = t.resetDay(d.billing_reset_day || 15);
-      document.getElementById("updatedText").textContent = t.updated(d.last_updated || "--");
-
-      const barTitle = document.getElementById("barTitle");
-      const barBadge = document.getElementById("barBadge");
-      const barFill = document.getElementById("barFill");
-      const isFlat = Boolean(d.is_flat_rate);
-
-      if (isFlat) {
-        const budget = Number(d.monthly_budget_rd || 15000);
-        const pct = Math.min(100, (cyclePesos / budget) * 100);
-        barTitle.textContent = t.budgetTitle;
-        barFill.style.width = `${pct}%`;
-        if (cyclePesos >= budget) {
-          barBadge.textContent = t.overBudget;
-          barBadge.style.background = "var(--red-bg)";
-          barBadge.style.color = "var(--red)";
-          barFill.style.background = "var(--red)";
-        } else if (pct >= 80) {
-          barBadge.textContent = t.remBudget(budget - cyclePesos);
-          barBadge.style.background = "var(--yellow-bg)";
-          barBadge.style.color = "var(--yellow)";
-          barFill.style.background = "var(--yellow)";
-        } else {
-          barBadge.textContent = t.remBudget(budget - cyclePesos);
-          barBadge.style.background = "var(--green-bg)";
-          barBadge.style.color = "var(--green)";
-          barFill.style.background = "var(--green)";
-        }
-      } else {
-        const pct = Math.min(100, (cycleKwh / 700) * 100);
-        barTitle.textContent = t.cliffTitle;
-        barFill.style.width = `${pct}%`;
-        if (cycleKwh > 700) {
-          barBadge.textContent = t.overCliff;
-          barBadge.style.background = "var(--red-bg)";
-          barBadge.style.color = "var(--red)";
-          barFill.style.background = "var(--red)";
-        } else if (cycleKwh >= 550) {
-          barBadge.textContent = t.remKwh(700 - cycleKwh);
-          barBadge.style.background = "var(--yellow-bg)";
-          barBadge.style.color = "var(--yellow)";
-          barFill.style.background = "var(--yellow)";
-        } else {
-          barBadge.textContent = t.remKwh(700 - cycleKwh);
-          barBadge.style.background = "var(--green-bg)";
-          barBadge.style.color = "var(--green)";
-          barFill.style.background = "var(--green)";
-        }
-      }
-    }
-
-    async function loadHistory(devId) {
-      const box = document.getElementById("historyList");
-      try {
-        const res = await fetch(`${API_BASE}/api/v1/history/${encodeURIComponent(devId)}`);
-        if (!res.ok) return;
-        const list = await res.json();
-        if (!list || list.length === 0) {
-          box.textContent = I18N[lang].noHistory;
-          return;
-        }
-        box.innerHTML = list.slice(0, 6).map(item => `
-          <div class="history-item">
-            <span>${item.closed_at || item.cycle_label || "Ciclo"} (${Number(item.total_kwh || 0).toFixed(1)} kWh)</span>
-            <strong>RD$ ${Number(item.total_pesos || 0).toFixed(2)}</strong>
+      <div id="tieredFields">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">0–200 kWh (RD$)</label>
+            <input id="rateT1" type="number" step="0.01" class="input">
           </div>
-        `).join("");
-      } catch (e) {}
+          <div class="form-group">
+            <label class="form-label">201–300 kWh (RD$)</label>
+            <input id="rateT2" type="number" step="0.01" class="input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">301–700 kWh (RD$)</label>
+            <input id="rateT3" type="number" step="0.01" class="input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">>700 Retroactivo (RD$)</label>
+            <input id="rateCliff" type="number" step="0.01" class="input">
+          </div>
+        </div>
+      </div>
+
+      <div id="flatFields" class="hidden">
+        <div class="form-group">
+          <label class="form-label" id="lblFlatRate">Tarifa Plana por kWh (RD$)</label>
+          <input id="rateFlat" type="number" step="0.01" class="input">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" id="lblFixedCharge">Cargo Fijo Mensual (RD$)</label>
+        <input id="rateFixed" type="number" step="0.01" class="input">
+      </div>
+
+      <button class="btn" style="width:100%;" id="btnSaveTariff" onclick="saveSectorTariff()">Guardar Tarifa del Sector</button>
+      <div id="rateSaveMsg" style="font-size:12px; color:#34d399; margin-top:8px;"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<div class="tab-bar">
+  <button class="tab-btn active" id="nav-usage" onclick="switchTab('usage')">
+    <span>⚡</span><span id="navUsageTxt">Mi Consumo</span>
+  </button>
+  <button class="tab-btn" id="nav-installer" onclick="switchTab('installer')">
+    <span>🛠️</span><span id="navInstTxt">Instalador</span>
+  </button>
+  <button class="tab-btn" id="nav-support" onclick="switchTab('support')">
+    <span>🛡️</span><span id="navSuppTxt">Soporte</span>
+  </button>
+</div>
+
+<script>
+let lang = 'es';
+let currentState = null;
+let tariffsCache = {};
+let adminPin = '';
+
+const I18N = {
+  es: {
+    load: 'Cargar', today: 'CONSUMO DE HOY', cycle: 'CICLO ACTUAL',
+    power: 'POTENCIA ACTIVA', voltage: 'VOLTAJE LÍNEA',
+    history: 'Historial de Ciclos (24 Meses)', noHistory: 'Sin ciclos archivados todavía.',
+    disclaimer: 'Uso informativo y gestión del hogar. No sustituye el medidor oficial ni la certificación INDOCAL.',
+    gridOn: 'RED ACTIVA', gridInv: 'MODO INVERSOR',
+    cliffTitle: 'Escalón Subsidio 700 kWh', budgetTitle: 'Presupuesto Mensual (RD$)',
+    resetDay: 'Día de corte', updated: 'Actualizado',
+    navUsage: 'Mi Consumo', navInst: 'Instalador', navSupp: 'Soporte',
+    instTitle: 'Configuración de Instalación', instDev: 'ID del Dispositivo',
+    instClient: 'Nombre del Cliente / Vivienda', instUtil: 'Distribuidora / Sector Eléctrico',
+    instBudget: 'Presupuesto Mensual Meta (RD$ — Zonas Tarifa Plana)',
+    instReset: 'Día de Corte Mensual (1 – 28)', btnGps: 'Auto-Detectar GPS', btnSaveInst: 'Guardar',
+    pinTitle: 'Acceso Técnico & Administrador', btnUnlock: 'Entrar',
+    watcherTitle: 'Vigilante Automático SIE / CEPM', btnScanNow: 'Escanear Ahora',
+    watcherChange: '¡Cambio de Tarifa Detectado!', btnApprove: 'Aprobar y Aplicar', btnDismiss: 'Descartar',
+    demoTitle: 'Simulador Rápido de Colores y Alertas', btnResetCycle: '↺ Reiniciar Ciclo (0 kWh)',
+    rateEditorTitle: 'Editor Manual de Tarifas por Sector', editSector: 'Seleccionar Sector / Distribuidora',
+    flatRate: 'Tarifa Plana por kWh (RD$)', fixedCharge: 'Cargo Fijo Mensual (RD$)',
+    btnSaveTariff: 'Guardar Tarifa del Sector'
+  },
+  en: {
+    load: 'Load', today: "TODAY'S USAGE", cycle: 'BILLING CYCLE',
+    power: 'ACTIVE POWER', voltage: 'LINE VOLTAGE',
+    history: 'Past Billing Cycles (24 Months)', noHistory: 'No archived billing cycles yet.',
+    disclaimer: 'For informational and household management use only. Does not replace the official utility revenue meter or INDOCAL certification.',
+    gridOn: 'ACTIVE GRID', gridInv: 'INVERTER MODE',
+    cliffTitle: '700 kWh Subsidy Cliff', budgetTitle: 'Monthly Peso Budget (RD$)',
+    resetDay: 'Billing reset day', updated: 'Updated',
+    navUsage: 'My Usage', navInst: 'Installer', navSupp: 'Support',
+    instTitle: 'Installer Setup', instDev: 'Device ID',
+    instClient: 'Customer / Home Name', instUtil: 'Utility / Electric Sector',
+    instBudget: 'Monthly Target Budget (RD$ — Flat-Rate Zones)',
+    instReset: 'Monthly Reset Day (1 – 28)', btnGps: 'Auto-Detect GPS', btnSaveInst: 'Save',
+    pinTitle: 'Technician & Admin Access', btnUnlock: 'Unlock',
+    watcherTitle: 'Automatic SIE / CEPM Rate Watcher', btnScanNow: 'Scan Now',
+    watcherChange: 'New Utility Rate Detected!', btnApprove: 'Approve & Apply', btnDismiss: 'Dismiss',
+    demoTitle: 'Quick Color & Cliff Preview', btnResetCycle: '↺ Reset Cycle (0 kWh)',
+    rateEditorTitle: 'Manual Sector Tariff Rate Editor', editSector: 'Select Sector / Utility',
+    flatRate: 'Flat Rate per kWh (RD$)', fixedCharge: 'Monthly Fixed Charge (RD$)',
+    btnSaveTariff: 'Save Sector Tariff'
+  }
+};
+
+function toggleLang() {
+  lang = (lang === 'es') ? 'en' : 'es';
+  document.getElementById('langToggle').innerText = (lang === 'es') ? 'EN' : 'ES';
+  applyLang();
+  if (currentState) renderState(currentState);
+}
+
+function applyLang() {
+  const t = I18N[lang];
+  document.getElementById('btnLoad').innerText = t.load;
+  document.getElementById('lblToday').innerText = t.today;
+  document.getElementById('lblCycle').innerText = t.cycle;
+  document.getElementById('lblPower').innerText = t.power;
+  document.getElementById('lblVoltage').innerText = t.voltage;
+  document.getElementById('lblHistory').innerText = t.history;
+  document.getElementById('lblDisclaimer').innerText = t.disclaimer;
+  document.getElementById('navUsageTxt').innerText = t.navUsage;
+  document.getElementById('navInstTxt').innerText = t.navInst;
+  document.getElementById('navSuppTxt').innerText = t.navSupp;
+  document.getElementById('lblInstTitle').innerText = t.instTitle;
+  document.getElementById('lblInstDev').innerText = t.instDev;
+  document.getElementById('lblInstClient').innerText = t.instClient;
+  document.getElementById('lblInstUtil').innerText = t.instUtil;
+  document.getElementById('lblInstBudget').innerText = t.instBudget;
+  document.getElementById('lblInstReset').innerText = t.instReset;
+  document.getElementById('btnGps').innerText = t.btnGps;
+  document.getElementById('btnSaveInst').innerText = t.btnSaveInst;
+  document.getElementById('lblPinTitle').innerText = t.pinTitle;
+  document.getElementById('btnUnlock').innerText = t.btnUnlock;
+  document.getElementById('lblWatcherTitle').innerText = t.watcherTitle;
+  document.getElementById('btnScanNow').innerText = t.btnScanNow;
+  document.getElementById('watcherPendingTitle').innerText = t.watcherChange;
+  document.getElementById('btnApproveRate').innerText = t.btnApprove;
+  document.getElementById('btnDismissRate').innerText = t.btnDismiss;
+  document.getElementById('lblDemoTitle').innerText = t.demoTitle;
+  document.getElementById('btnResetCycle').innerText = t.btnResetCycle;
+  document.getElementById('lblRateEditorTitle').innerText = t.rateEditorTitle;
+  document.getElementById('lblEditSector').innerText = t.editSector;
+  document.getElementById('lblFlatRate').innerText = t.flatRate;
+  document.getElementById('lblFixedCharge').innerText = t.fixedCharge;
+  document.getElementById('btnSaveTariff').innerText = t.btnSaveTariff;
+}
+
+function switchTab(tab) {
+  ['usage', 'installer', 'support'].forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab);
+    document.getElementById('nav-' + id).classList.toggle('active', id === tab);
+  });
+  if (tab === 'installer') {
+    document.getElementById('instDeviceId').value = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
+  }
+}
+
+async function loadDevice() {
+  const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
+  try {
+    const res = await fetch(`/api/v1/status/${encodeURIComponent(devId)}`);
+    const data = await res.json();
+    currentState = data;
+    renderState(data);
+    loadHistory(devId);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function renderState(d) {
+  const t = I18N[lang];
+  const isInv = (d.voltage < 85.0) || d.inverter_mode;
+  const pill = document.getElementById('gridBadge');
+  const dot = document.getElementById('brandDot');
+  if (isInv) {
+    pill.innerText = t.gridInv;
+    pill.className = 'status-pill pill-inv';
+    dot.style.background = 'var(--orange)';
+    dot.style.boxShadow = '0 0 8px var(--orange)';
+  } else {
+    pill.innerText = t.gridOn;
+    pill.className = 'status-pill pill-grid';
+    dot.style.background = 'var(--green)';
+    dot.style.boxShadow = '0 0 8px var(--green)';
+  }
+
+  document.getElementById('utilityLabel').innerText = d.utility_display || d.utility || 'Edenorte Dominicana';
+  document.getElementById('clientLabel').innerText = d.client_name || 'Cliente Piloto';
+
+  const isFlat = Boolean(d.is_flat_rate);
+  if (isFlat) {
+    document.getElementById('tariffTypeNote').innerText = (lang === 'es') ? 'Tarifa Plana Aislada (Sin Subsidio 700 kWh)' : 'Isolated Flat Rate (No 700 kWh Subsidy)';
+    document.getElementById('rateInfoNote').innerText = `RD$ ${Number(d.flat_rate || 22.90).toFixed(2)} / kWh`;
+  } else {
+    document.getElementById('tariffTypeNote').innerText = (lang === 'es') ? 'Tarifa Escalonada BTS-1' : 'Tiered BTS-1 Tariff';
+    document.getElementById('rateInfoNote').innerText = '';
+  }
+
+  document.getElementById('todayPesos').innerText = `RD$ ${Number(d.today_pesos || 0).toFixed(2)}`;
+  document.getElementById('todayKwh').innerText = `${Number(d.today_kwh || 0).toFixed(2)} kWh`;
+  document.getElementById('cyclePesos').innerText = `RD$ ${Number(d.cycle_pesos || 0).toFixed(2)}`;
+  document.getElementById('cycleKwh').innerText = `${Number(d.cycle_kwh || 0).toFixed(2)} kWh`;
+
+  const bar = document.getElementById('cliffBar');
+  const badge = document.getElementById('cliffBadge');
+  const title = document.getElementById('cliffTitle');
+
+  if (isFlat) {
+    title.innerText = t.budgetTitle;
+    const budget = Number(d.monthly_budget_rd || 15000);
+    const spent = Number(d.cycle_pesos || 0);
+    const pct = Math.min(100, (spent / budget) * 100);
+    const rem = Math.max(0, budget - spent);
+    bar.style.width = `${pct}%`;
+    if (spent >= budget) {
+      bar.style.background = 'var(--red)';
+      badge.className = 'cliff-badge badge-red';
+      badge.innerText = (lang === 'es') ? `¡Presupuesto RD$ ${budget.toLocaleString()} superado!` : `Budget RD$ ${budget.toLocaleString()} exceeded!`;
+    } else if (pct >= 80) {
+      bar.style.background = 'var(--yellow)';
+      badge.className = 'cliff-badge badge-yellow';
+      badge.innerText = (lang === 'es') ? `Quedan RD$ ${rem.toFixed(0)}` : `RD$ ${rem.toFixed(0)} left`;
+    } else {
+      bar.style.background = 'var(--green)';
+      badge.className = 'cliff-badge badge-green';
+      badge.innerText = (lang === 'es') ? `Quedan RD$ ${rem.toFixed(0)}` : `RD$ ${rem.toFixed(0)} left`;
     }
-
-    async function setupWithGPS() {
-      const devId = document.getElementById("instDeviceId").value.trim() || "DEV_001";
-      const clientName = document.getElementById("instClientName").value.trim() || "Cliente Piloto";
-      const resetDay = parseInt(document.getElementById("instResetDay").value || "15", 10);
-      if (!navigator.geolocation) {
-        showToast("GPS no disponible");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(async (pos) => {
-        const payload = {
-          device_id: devId,
-          client_name: clientName,
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
-          billing_reset_day: resetDay
-        };
-        const res = await fetch(`${API_BASE}/api/v1/setup_gps`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          document.getElementById("deviceIdInput").value = devId;
-          showToast(lang === "es" ? "GPS configurado con éxito" : "GPS setup saved");
-          switchTab("usage");
-          loadDevice();
-        }
-      }, () => showToast(lang === "es" ? "Permiso de GPS denegado" : "GPS permission denied"));
+  } else {
+    title.innerText = t.cliffTitle;
+    const kwh = Number(d.cycle_kwh || 0);
+    const pct = Math.min(100, (kwh / 700.0) * 100);
+    const rem = Math.max(0, 700.0 - kwh);
+    bar.style.width = `${pct}%`;
+    if (kwh > 700.0) {
+      bar.style.background = 'var(--red)';
+      badge.className = 'cliff-badge badge-red';
+      badge.innerText = (lang === 'es') ? '¡Escalón 700 kWh superado!' : '700 kWh cliff exceeded!';
+    } else if (kwh >= 550.0) {
+      bar.style.background = 'var(--yellow)';
+      badge.className = 'cliff-badge badge-yellow';
+      badge.innerText = (lang === 'es') ? `Faltan ${rem.toFixed(1)} kWh` : `${rem.toFixed(1)} kWh remaining`;
+    } else {
+      bar.style.background = 'var(--green)';
+      badge.className = 'cliff-badge badge-green';
+      badge.innerText = (lang === 'es') ? `Faltan ${rem.toFixed(1)} kWh` : `${rem.toFixed(1)} kWh remaining`;
     }
+  }
 
-    async function setupManual() {
-      const devId = document.getElementById("instDeviceId").value.trim() || "DEV_001";
-      const clientName = document.getElementById("instClientName").value.trim() || "Cliente Piloto";
-      const utility = document.getElementById("instUtilitySelect").value;
-      const resetDay = parseInt(document.getElementById("instResetDay").value || "15", 10);
-      const budget = parseFloat(document.getElementById("instBudget").value || "15000");
+  document.getElementById('resetDayText').innerText = `${t.resetDay}: ${d.reset_day || 15}`;
+  document.getElementById('updatedAtText').innerText = `${t.updated}: ${d.updated_at || '--'}`;
+  document.getElementById('powerWatts').innerText = `${Math.round(d.power_watts || 0)} W`;
+  document.getElementById('lineVoltage').innerText = `${Number(d.voltage || 120.0).toFixed(1)} V`;
+}
 
-      if (utility === "AUTO") {
-        setupWithGPS();
-        return;
-      }
-      const res = await fetch(`${API_BASE}/api/v1/setup_manual`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          device_id: devId,
-          client_name: clientName,
-          utility: utility,
-          billing_reset_day: resetDay,
-          monthly_budget_rd: budget
-        })
-      });
-      if (res.ok) {
-        document.getElementById("deviceIdInput").value = devId;
-        showToast(lang === "es" ? "Configuración guardada" : "Configuration saved");
-        switchTab("usage");
-        loadDevice();
-      }
+async function loadHistory(devId) {
+  const t = I18N[lang];
+  try {
+    const res = await fetch(`/api/v1/history/${encodeURIComponent(devId)}`);
+    const data = await res.json();
+    const list = document.getElementById('historyList');
+    if (!data.cycles || data.cycles.length === 0) {
+      list.innerText = t.noHistory;
+      return;
     }
+    list.innerHTML = data.cycles.map(c => `
+      <div class="cycle-item">
+        <div>
+          <div style="font-weight:700; color:#f8fafc;">${c.period_label}</div>
+          <div style="font-size:11px; color:#94a3b8;">${c.utility} · ${Number(c.total_kwh).toFixed(1)} kWh</div>
+        </div>
+        <div style="font-weight:800; color:#34d399;">RD$ ${Number(c.total_pesos).toFixed(2)}</div>
+      </div>
+    `).join('');
+  } catch (e) {}
+}
 
-    function unlockSupport() {
-      const pin = document.getElementById("adminPinInput").value.trim();
-      if (pin === "1978") {
-        document.getElementById("pinGateCard").style.display = "none";
-        document.getElementById("supportPanel").style.display = "block";
-        fetchAllTariffs();
-        showToast(lang === "es" ? "Modo Administrador Activo" : "Admin Mode Unlocked");
-      } else {
-        showToast(lang === "es" ? "PIN Incorrecto" : "Invalid PIN");
-      }
+function toggleBudgetVisibility() {
+  const val = document.getElementById('instUtility').value;
+  const flatZones = ['CEPM', 'PPEL', 'CEB', 'Luz y Fuerza'];
+  document.getElementById('budgetGroup').style.opacity = flatZones.includes(val) ? '1' : '0.6';
+}
+
+async function saveInstaller(useGps) {
+  const devId = document.getElementById('instDeviceId').value.trim() || 'DEV_001';
+  const clientName = document.getElementById('instClientName').value.trim() || 'Cliente Piloto';
+  const utilityChoice = document.getElementById('instUtility').value;
+  const resetDay = parseInt(document.getElementById('instResetDay').value || '15', 10);
+  const budgetRd = parseFloat(document.getElementById('instBudget').value || '15000');
+  const statusEl = document.getElementById('instStatus');
+
+  const sendPayload = async (lat, lon) => {
+    statusEl.innerText = (lang === 'es') ? 'Guardando configuración...' : 'Saving setup...';
+    const res = await fetch('/api/v1/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        device_id: devId,
+        client_name: clientName,
+        utility_override: utilityChoice === 'AUTO' ? '' : utilityChoice,
+        latitude: lat,
+        longitude: lon,
+        reset_day: resetDay,
+        monthly_budget_rd: budgetRd
+      })
+    });
+    const out = await res.json();
+    statusEl.innerText = (lang === 'es')
+      ? `✅ Configurado: ${out.utility_display || out.utility}`
+      : `✅ Configured: ${out.utility_display || out.utility}`;
+    document.getElementById('deviceIdInput').value = devId;
+    await loadDevice();
+    setTimeout(() => switchTab('usage'), 700);
+  };
+
+  if (useGps && navigator.geolocation) {
+    statusEl.innerText = (lang === 'es') ? 'Obteniendo GPS...' : 'Acquiring GPS...';
+    navigator.geolocation.getCurrentPosition(
+      pos => sendPayload(pos.coords.latitude, pos.coords.longitude),
+      () => sendPayload(19.4517, -70.6970)
+    );
+  } else {
+    await sendPayload(19.4517, -70.6970);
+  }
+}
+
+async function unlockSupport() {
+  const pin = document.getElementById('pinInput').value.trim();
+  if (pin !== '1978') {
+    document.getElementById('pinError').innerText = (lang === 'es') ? 'PIN incorrecto.' : 'Invalid PIN.';
+    return;
+  }
+  adminPin = pin;
+  document.getElementById('pinCard').classList.add('hidden');
+  document.getElementById('adminPanel').classList.remove('hidden');
+  await loadTariffsAdmin();
+  await loadWatcherStatus();
+}
+
+async function loadTariffsAdmin() {
+  try {
+    const res = await fetch('/api/v1/tariffs');
+    tariffsCache = await res.json();
+    populateRateForm();
+  } catch (e) {}
+}
+
+function populateRateForm() {
+  const sec = document.getElementById('editSectorSelect').value;
+  const info = tariffsCache[sec];
+  if (!info) return;
+  const isFlat = Boolean(info.is_flat);
+  document.getElementById('tieredFields').classList.toggle('hidden', isFlat);
+  document.getElementById('flatFields').classList.toggle('hidden', !isFlat);
+  if (isFlat) {
+    document.getElementById('rateFlat').value = info.flat_rate ?? 22.90;
+  } else {
+    document.getElementById('rateT1').value = info.t1 ?? 5.97;
+    document.getElementById('rateT2').value = info.t2 ?? 8.51;
+    document.getElementById('rateT3').value = info.t3 ?? 13.83;
+    document.getElementById('rateCliff').value = info.cliff ?? 14.04;
+  }
+  document.getElementById('rateFixed').value = info.fixed ?? 40.33;
+}
+
+async function saveSectorTariff() {
+  const sec = document.getElementById('editSectorSelect').value;
+  const info = tariffsCache[sec] || {};
+  const isFlat = Boolean(info.is_flat);
+  const payload = {
+    pin: adminPin,
+    utility: sec,
+    is_flat: isFlat,
+    fixed: parseFloat(document.getElementById('rateFixed').value || '0')
+  };
+  if (isFlat) {
+    payload.flat_rate = parseFloat(document.getElementById('rateFlat').value || '22.90');
+  } else {
+    payload.t1 = parseFloat(document.getElementById('rateT1').value || '5.97');
+    payload.t2 = parseFloat(document.getElementById('rateT2').value || '8.51');
+    payload.t3 = parseFloat(document.getElementById('rateT3').value || '13.83');
+    payload.cliff = parseFloat(document.getElementById('rateCliff').value || '14.04');
+  }
+  const res = await fetch('/api/v1/admin/tariffs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (res.ok) {
+    document.getElementById('rateSaveMsg').innerText = (lang === 'es')
+      ? `✅ Tarifa de ${sec} actualizada y aplicada en vivo.`
+      : `✅ ${sec} tariff updated and live across all devices.`;
+    await loadTariffsAdmin();
+    await loadDevice();
+  }
+}
+
+async function loadWatcherStatus() {
+  try {
+    const res = await fetch('/api/v1/admin/watcher');
+    const w = await res.json();
+    const statusTxt = document.getElementById('watcherStatusText');
+    const pendingBox = document.getElementById('watcherPendingBox');
+    statusTxt.innerText = (lang === 'es')
+      ? `Último escaneo: ${w.last_checked || 'Pendiente'} · ${w.summary || 'Sin cambios pendientes.'}`
+      : `Last scan: ${w.last_checked || 'Pending'} · ${w.summary || 'No pending rate changes.'}`;
+    if (w.pending_alert) {
+      pendingBox.classList.remove('hidden');
+      document.getElementById('watcherPendingDetail').innerText = w.pending_alert.message;
+    } else {
+      pendingBox.classList.add('hidden');
     }
+  } catch (e) {}
+}
 
-    async function runDemo(targetKwh, voltage) {
-      const devId = document.getElementById("deviceIdInput").value.trim() || "DEV_001";
-      await fetch(`${API_BASE}/api/v1/reset/${encodeURIComponent(devId)}`, { method: "POST" });
-      await fetch(`${API_BASE}/api/v1/simulate/${encodeURIComponent(devId)}?delta_kwh=${targetKwh}&voltage=${voltage}&power_w=1850`, {
-        method: "POST"
-      });
-      switchTab("usage");
-      await loadDevice();
-    }
+async function runWatcherScan() {
+  const btn = document.getElementById('btnScanNow');
+  btn.innerText = '...';
+  try {
+    await fetch('/api/v1/admin/watcher/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: adminPin })
+    });
+    await loadWatcherStatus();
+  } finally {
+    btn.innerText = I18N[lang].btnScanNow;
+  }
+}
 
-    async function toggleInverterDemo() {
-      const devId = document.getElementById("deviceIdInput").value.trim() || "DEV_001";
-      const nextVolt = isGridActive ? 12.6 : 120.5;
-      await fetch(`${API_BASE}/api/v1/simulate/${encodeURIComponent(devId)}?delta_kwh=0&voltage=${nextVolt}&power_w=${isGridActive ? 420 : 1850}`, {
-        method: "POST"
-      });
-      switchTab("usage");
-      await loadDevice();
-    }
+async function resolveWatcher(approve) {
+  await fetch('/api/v1/admin/watcher/resolve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: adminPin, approve: approve })
+  });
+  await loadWatcherStatus();
+  await loadTariffsAdmin();
+  await loadDevice();
+}
 
-    async function resetCycleDemo() {
-      const devId = document.getElementById("deviceIdInput").value.trim() || "DEV_001";
-      await fetch(`${API_BASE}/api/v1/reset/${encodeURIComponent(devId)}`, { method: "POST" });
-      switchTab("usage");
-      await loadDevice();
-      showToast(lang === "es" ? "Ciclo reiniciado a 0 kWh" : "Cycle reset to 0 kWh");
-    }
+async function demoSetKwh(targetKwh) {
+  const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
+  await fetch(`/api/v1/admin/reset/${encodeURIComponent(devId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: adminPin, archive: false })
+  });
+  await fetch(`/api/v1/simulate/${encodeURIComponent(devId)}?delta_kwh=${targetKwh}`, { method: 'POST' });
+  await loadDevice();
+  switchTab('usage');
+}
 
-    async function fetchAllTariffs() {
-      try {
-        const res = await fetch(`${API_BASE}/api/v1/tariffs`);
-        if (!res.ok) return;
-        allTariffs = await res.json();
-        loadSectorIntoForm();
-      } catch (e) {}
-    }
+async function demoToggleInverter() {
+  const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
+  await fetch(`/api/v1/admin/toggle_inverter/${encodeURIComponent(devId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: adminPin })
+  });
+  await loadDevice();
+  switchTab('usage');
+}
 
-    function loadSectorIntoForm() {
-      const sector = document.getElementById("editSectorSelect").value;
-      const t = allTariffs[sector];
-      if (!t) return;
-      const isFlat = Boolean(t.is_flat_rate);
-      document.getElementById("tieredFields").style.display = isFlat ? "none" : "block";
-      document.getElementById("flatFields").style.display = isFlat ? "block" : "none";
+async function demoReset() {
+  const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
+  await fetch(`/api/v1/admin/reset/${encodeURIComponent(devId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: adminPin, archive: true })
+  });
+  await loadDevice();
+  switchTab('usage');
+}
 
-      if (isFlat) {
-        document.getElementById("rateFlat").value = t.flat_rate ?? 22.90;
-        document.getElementById("rateFlatFixed").value = t.fixed_charge ?? 0;
-      } else {
-        document.getElementById("rateT1").value = t.t1_rate ?? 5.97;
-        document.getElementById("rateT2").value = t.t2_rate ?? 8.51;
-        document.getElementById("rateT3").value = t.t3_rate ?? 13.83;
-        document.getElementById("rateCliff").value = t.cliff_rate ?? 14.04;
-        document.getElementById("rateFixed").value = t.fixed_charge ?? 40.33;
-      }
-    }
-
-    async function saveTariffChanges() {
-      const sector = document.getElementById("editSectorSelect").value;
-      const pin = document.getElementById("adminPinInput").value.trim() || "1978";
-      const existing = allTariffs[sector] || {};
-      const isFlat = Boolean(existing.is_flat_rate);
-
-      const payload = {
-        pin: pin,
-        utility: sector,
-        is_flat_rate: isFlat,
-        flat_rate: isFlat ? parseFloat(document.getElementById("rateFlat").value) : null,
-        t1_rate: isFlat ? null : parseFloat(document.getElementById("rateT1").value),
-        t2_rate: isFlat ? null : parseFloat(document.getElementById("rateT2").value),
-        t3_rate: isFlat ? null : parseFloat(document.getElementById("rateT3").value),
-        cliff_rate: isFlat ? null : parseFloat(document.getElementById("rateCliff").value),
-        fixed_charge: isFlat
-          ? parseFloat(document.getElementById("rateFlatFixed").value)
-          : parseFloat(document.getElementById("rateFixed").value)
-      };
-
-      const res = await fetch(`${API_BASE}/api/v1/admin/tariffs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        await fetchAllTariffs();
-        await loadDevice();
-        showToast(lang === "es"
-          ? `✅ Tarifas de ${sector} actualizadas en vivo`
-          : `✅ ${sector} rates published live`);
-      } else {
-        showToast(lang === "es" ? "Error al guardar tarifa" : "Failed to save tariff");
-      }
-    }
-
-    applyTranslations();
-    loadDevice();
-    setInterval(loadDevice, 15000);
-  </script>
+applyLang();
+loadDevice();
+setInterval(loadDevice, 15000);
+</script>
 </body>
 </html>
