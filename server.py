@@ -756,3 +756,20 @@ def manual_reset_cycle(device_id: str, pin: str = ""):
     conn.commit()
     conn.close()
     return get_dashboard(device_id)
+@app.get("/api/v1/status/{device_id}")
+async def get_device_status_compat(device_id: str):
+    data = await get_dashboard(device_id)
+    if isinstance(data, dict):
+        data["today_pesos"] = data.get("today_rd", data.get("today_pesos", 0.0))
+        data["cycle_pesos"] = data.get("cycle_rd", data.get("cycle_pesos", 0.0))
+        data["power_watts"] = data.get("active_watts", data.get("power_watts", 0.0))
+        data["utility_display"] = data.get("utility_name", data.get("utility_display", "Edenorte Dominicana"))
+        data["is_flat_rate"] = (data.get("utility_type") == "flat") or bool(data.get("is_flat_rate", False))
+        data["inverter_mode"] = (data.get("grid_active") is False)
+    return data
+
+@app.get("/api/v1/history/{device_id}")
+async def get_device_history_compat(device_id: str):
+    data = await get_dashboard(device_id)
+    cycles = data.get("history", []) if isinstance(data, dict) else []
+    return {"device_id": device_id, "cycles": cycles}
