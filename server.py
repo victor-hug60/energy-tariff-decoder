@@ -758,7 +758,7 @@ def manual_reset_cycle(device_id: str, pin: str = ""):
     return get_dashboard(device_id)
 @app.get("/api/v1/status/{device_id}")
 async def get_device_status_compat(device_id: str):
-    data = await get_dashboard(device_id)
+    data = get_dashboard(device_id)
     if isinstance(data, dict):
         data["today_pesos"] = data.get("today_rd", data.get("today_pesos", 0.0))
         data["cycle_pesos"] = data.get("cycle_rd", data.get("cycle_pesos", 0.0))
@@ -770,6 +770,6 @@ async def get_device_status_compat(device_id: str):
 
 @app.get("/api/v1/history/{device_id}")
 async def get_device_history_compat(device_id: str):
-    data = await get_dashboard(device_id)
+    data = get_dashboard(device_id)
     cycles = data.get("history", []) if isinstance(data, dict) else []
     return {"device_id": device_id, "cycles": cycles}
