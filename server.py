@@ -769,7 +769,16 @@ async def get_device_status_compat(device_id: str):
     return data
 
 @app.get("/api/v1/history/{device_id}")
-async def get_device_history_compat(device_id: str):
+def get_device_history_compat(device_id: str):
     data = get_dashboard(device_id)
-    cycles = data.get("history", []) if isinstance(data, dict) else []
+    raw_cycles = data.get("history", []) if isinstance(data, dict) else []
+    default_util = data.get("utility_name", "Edenorte") if isinstance(data, dict) else "Edenorte"
+    cycles = []
+    for c in raw_cycles:
+        if isinstance(c, dict):
+            item = dict(c)
+            item["utility"] = c.get("utility") or c.get("utility_name") or c.get("utility_code") or default_util
+            item["total_pesos"] = c.get("total_pesos") or c.get("total_rd") or c.get("cycle_rd", 0.0)
+            cycles.append(item)
     return {"device_id": device_id, "cycles": cycles}
+
