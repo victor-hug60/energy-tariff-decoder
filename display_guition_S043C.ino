@@ -2,10 +2,11 @@
  * TARIFAVIVO - Guition ESP32-8048S043C (4.3" 800x480 IPS Capacitive)
  * Nationwide Dominican Republic Firmware (7 Utilities: EDEs + Private Tourist Grids)
  * Modes: 100% Standalone Offline ("Solo Pantalla") OR Cloud Wi-Fi Sync ("Pantalla + App")
- * Features: Automatic Cloud Tariff Sync on Wi-Fi/Hotspot + High-Visibility Perimeter Alerts
+ * Features: Automatic Cloud Tariff & Live Dashboard Sync + High-Visibility Perimeter Alerts
  */
 
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
@@ -30,9 +31,12 @@ Arduino_ESP32RGBPanel *rgbpanel = new Arduino_ESP32RGBPanel(
 Arduino_RGB_Display *gfx = new Arduino_RGB_Display(800, 480, rgbpanel);
 
 // ==========================================
-// 2. CLOUD SERVER & PERSISTENT STORAGE
+// 2. CLOUD SERVER & WI-FI CONFIG (EDIT HERE)
 // ==========================================
-const char* SERVER_URL = "https://tariff-decoder-rd.onrender.com";
+const char* SERVER_URL   = "https://tariff-decoder-rd.onrender.com";
+const char* DEFAULT_SSID = "YOUR_WIFI_NAME";      // <-- Enter your Wi-Fi name
+const char* DEFAULT_PASS = "YOUR_WIFI_PASSWORD";  // <-- Enter your Wi-Fi password
+
 String device_id = "DEV_001";
 String wifi_ssid = "";
 String wifi_pass = "";
@@ -53,11 +57,11 @@ struct TariffTable {
   const char* name;
   const char* shortCode;
   bool isFlat;
-  float t1;       // 0-200 kWh or Flat rate
-  float t2;       // 201-300 kWh
-  float t3;       // 301-700 kWh
-  float cliff;    // >700 kWh retroactive rate
-  float fixedFee; // Monthly fixed charge (RD$)
+  float t1;
+  float t2;
+  float t3;
+  float cliff;
+  float fixedFee;
 };
 
 TariffTable tariffs[7] = {
@@ -72,17 +76,18 @@ TariffTable tariffs[7] = {
 
 // Runtime State
 int currentUtil = UTIL_EDENORTE;
-bool wifiCloudMode = false; // false = Solo Pantalla (Sin Internet), true = Pantalla + App (Con Wi-Fi)
+bool wifiCloudMode = true; // Starts in Cloud Wi-Fi Sync ("Pantalla + App")
 int billingResetDay = 15;
-float monthlyPesoBudget = 12000.0; // Used for flat-rate tourist grids
+float monthlyPesoBudget = 12000.0;
 
 float cycleKwh = 0.0;
 float todayKwh = 0.0;
+float cyclePesosCloud = -1.0;
+float todayPesosCloud = -1.0;
 float activeWatts = 0.0;
 float lineVoltage = 120.5;
 bool gridActive = true;
-bool lastTariffSyncOk = false;
-String lastSyncLabel = "Offline Local";
+String lastSyncLabel = "Iniciando...";
 
 unsigned long lastPollMs = 0;
 unsigned long lastTariffSyncMs = 0;
@@ -102,18 +107,14 @@ bool installerMenuOpen = false;
 #define C_RED_DARK  0x4041
 
 // ==========================================
-// 3. DOMINICAN TARIFF CALCULATOR (OFFLINE & ONLINE)
+// 3. DOMINICAN TARIFF CALCULATOR (OFFLINE FALLBACK)
 // ==========================================
 float calculateDominicanBill(float kwh, int utilIdx) {
   TariffTable t = tariffs[utilIdx];
   if (kwh <= 0.0) return t.fixedFee;
-  if (t.isFlat) {
-    return (kwh * t.t1) + t.fixedFee;
-  }
-  // EDEs: >700 kWh retroactive cliff
-  if (kwh > 700.0) {
-    return (kwh * t.cliff) + t.fixedFee;
-  }
+  if (t.isFlat) return (kwh * t.t1) + t.fixedFee;
+  if (kwh > 700.0) return (kwh * t.cliff) + t.fixedFee;
+
   float energyCost = 0.0;
   if (kwh <= 200.0) {
     energyCost = kwh * t.t1;
@@ -125,63 +126,114 @@ float calculateDominicanBill(float kwh, int utilIdx) {
   return energyCost + t.fixedFee;
 }
 
+int utilityCodeToIndex(const String& code) {
+  String c = code;
+  c.toLowerCase();
+  if (c == "edesur") return UTIL_EDESUR;
+  if (c == "edeeste") return UTIL_EDEESTE;
+  if (c == "cepm") return UTIL_CEPM;
+  if (c == "ppel") return UTIL_PPEL;
+  if (c == "ceb") return UTIL_CEB;
+  if (c == "luzyfuerza" || c == "luz_y_fuerza") return UTIL_LUZFUERZA;
+  return UTIL_EDENORTE;
+}
+
 // ==========================================
-// 4. AUTOMATIC CLOUD TARIFF TABLE SYNC (WIFI / HOTSPOT)
+// 4. CLOUD SYNC (TARIFFS + LIVE DASHBOARD)
 // ==========================================
 void syncTariffsFromCloud() {
   if (WiFi.status() != WL_CONNECTED) return;
 
+  WiFiClientSecure client;
+  client.setInsecure();
   HTTPClient http;
   String url = String(SERVER_URL) + "/api/v1/tariffs";
-  http.begin(url);
-  http.setTimeout(5000);
-  int code = http.GET();
+  if (http.begin(client, url)) {
+    http.setTimeout(6000);
+    int code = http.GET();
+    if (code == 200) {
+      String payload = http.getString();
+      JsonDocument doc;
+      if (!deserializeJson(doc, payload)) {
+        JsonObject root = doc.as<JsonObject>();
+        const char* keys[7] = {"edenorte", "edesur", "edeeste", "cepm", "ppel", "ceb", "luzyfuerza"};
+        for (int i = 0; i < 7; i++) {
+          if (root[keys[i]].is<JsonObject>()) {
+            JsonObject u = root[keys[i]];
+            if (u["t1"].is<float>()) tariffs[i].t1 = u["t1"].as<float>();
+            if (u["t2"].is<float>()) tariffs[i].t2 = u["t2"].as<float>();
+            if (u["t3"].is<float>()) tariffs[i].t3 = u["t3"].as<float>();
+            if (u["cliff"].is<float>()) tariffs[i].cliff = u["cliff"].as<float>();
+            if (u["fixed"].is<float>()) tariffs[i].fixedFee = u["fixed"].as<float>();
 
-  if (code == 200) {
-    String payload = http.getString();
-    StaticJsonDocument<2048> doc;
-    DeserializationError err = deserializeJson(doc, payload);
-    if (!err) {
-      JsonObject root = doc.as<JsonObject>();
-      const char* keys[7] = {"edenorte", "edesur", "edeeste", "cepm", "ppel", "ceb", "luzfuerza"};
-      for (int i = 0; i < 7; i++) {
-        if (root.containsKey(keys[i])) {
-          JsonObject u = root[keys[i]];
-          if (u.containsKey("t1")) tariffs[i].t1 = u["t1"].as<float>();
-          if (u.containsKey("t2")) tariffs[i].t2 = u["t2"].as<float>();
-          if (u.containsKey("t3")) tariffs[i].t3 = u["t3"].as<float>();
-          if (u.containsKey("cliff")) tariffs[i].cliff = u["cliff"].as<float>();
-          if (u.containsKey("fixed")) tariffs[i].fixedFee = u["fixed"].as<float>();
-
-          // Persist updated rates into non-volatile flash memory
-          String prefix = "u" + String(i) + "_";
-          prefs.putFloat((prefix + "t1").c_str(), tariffs[i].t1);
-          prefs.putFloat((prefix + "t2").c_str(), tariffs[i].t2);
-          prefs.putFloat((prefix + "t3").c_str(), tariffs[i].t3);
-          prefs.putFloat((prefix + "cl").c_str(), tariffs[i].cliff);
-          prefs.putFloat((prefix + "fx").c_str(), tariffs[i].fixedFee);
+            String prefix = "u" + String(i) + "_";
+            prefs.putFloat((prefix + "t1").c_str(), tariffs[i].t1);
+            prefs.putFloat((prefix + "t2").c_str(), tariffs[i].t2);
+            prefs.putFloat((prefix + "t3").c_str(), tariffs[i].t3);
+            prefs.putFloat((prefix + "cl").c_str(), tariffs[i].cliff);
+            prefs.putFloat((prefix + "fx").c_str(), tariffs[i].fixedFee);
+          }
         }
+        lastSyncLabel = "Tarifas Sync OK";
       }
-      lastTariffSyncOk = true;
-      lastSyncLabel = "Tarifas Actualizadas";
     }
+    http.end();
   }
-  http.end();
+}
+
+void syncDashboardFromCloud() {
+  if (!wifiCloudMode || WiFi.status() != WL_CONNECTED) return;
+
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  String url = String(SERVER_URL) + "/api/v1/dashboard/" + device_id;
+  if (http.begin(client, url)) {
+    http.setTimeout(6000);
+    int code = http.GET();
+    if (code == 200) {
+      String payload = http.getString();
+      JsonDocument doc;
+      if (!deserializeJson(doc, payload)) {
+        if (doc["utility_code"].is<const char*>()) {
+          currentUtil = utilityCodeToIndex(doc["utility_code"].as<String>());
+        }
+        if (doc["reset_day"].is<int>()) billingResetDay = doc["reset_day"].as<int>();
+        if (doc["monthly_budget_rd"].is<float>()) monthlyPesoBudget = doc["monthly_budget_rd"].as<float>();
+        if (doc["cycle_kwh"].is<float>()) cycleKwh = doc["cycle_kwh"].as<float>();
+        if (doc["today_kwh"].is<float>()) todayKwh = doc["today_kwh"].as<float>();
+        if (doc["cycle_rd"].is<float>()) cyclePesosCloud = doc["cycle_rd"].as<float>();
+        if (doc["today_rd"].is<float>()) todayPesosCloud = doc["today_rd"].as<float>();
+        if (doc["active_watts"].is<float>()) activeWatts = doc["active_watts"].as<float>();
+        if (doc["voltage"].is<float>()) lineVoltage = doc["voltage"].as<float>();
+        if (doc["grid_active"].is<bool>()) gridActive = doc["grid_active"].as<bool>();
+
+        lastSyncLabel = "Nube Conectada";
+      }
+    } else {
+      lastSyncLabel = "HTTP " + String(code);
+    }
+    http.end();
+  }
 }
 
 void loadSavedPreferences() {
   prefs.begin("tarifavivo", false);
   currentUtil = prefs.getInt("util", UTIL_EDENORTE);
-  wifiCloudMode = prefs.getBool("wifiMode", false);
+  wifiCloudMode = prefs.getBool("wifiMode", true);
   billingResetDay = prefs.getInt("resetDay", 15);
   monthlyPesoBudget = prefs.getFloat("budget", 12000.0);
   cycleKwh = prefs.getFloat("cycleKwh", 0.0);
   todayKwh = prefs.getFloat("todayKwh", 0.0);
-  wifi_ssid = prefs.getString("ssid", "");
-  wifi_pass = prefs.getString("pass", "");
+  wifi_ssid = prefs.getString("ssid", DEFAULT_SSID);
+  wifi_pass = prefs.getString("pass", DEFAULT_PASS);
   device_id = prefs.getString("devId", "DEV_001");
 
-  // Load any previously cloud-synced tariff overrides from flash
+  if (wifi_ssid == "" || wifi_ssid == "YOUR_WIFI_NAME") {
+    wifi_ssid = DEFAULT_SSID;
+    wifi_pass = DEFAULT_PASS;
+  }
+
   for (int i = 0; i < 7; i++) {
     String prefix = "u" + String(i) + "_";
     if (prefs.isKey((prefix + "t1").c_str())) {
@@ -209,281 +261,10 @@ void saveStateToFlash() {
 void setupNetworking() {
   WiFi.disconnect(true);
   delay(100);
-  if (wifiCloudMode && wifi_ssid.length() > 0) {
+  if (wifiCloudMode && wifi_ssid.length() > 0 && wifi_ssid != "YOUR_WIFI_NAME") {
     WiFi.mode(WIFI_STA);
     WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
     unsigned long startAttempt = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 8000) {
+    while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 10000) {
       delay(250);
     }
-    if (WiFi.status() == WL_CONNECTED) {
-      syncTariffsFromCloud();
-      lastTariffSyncMs = millis();
-    } else {
-      lastSyncLabel = "Sin Wi-Fi (Local)";
-    }
-  } else {
-    // 100% Standalone Offline Mode: Local AP for breaker-box meter
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP("TARIFAVIVO-Link", "19782026");
-    lastSyncLabel = "Modo Sin Internet";
-  }
-}
-
-// ==========================================
-// 6. HIGH-VISIBILITY UI & PERIMETER ALERTS
-// ==========================================
-void setBacklightPercent(int pct) {
-  int duty = map(constrain(pct, 10, 100), 0, 100, 0, 255);
-  analogWrite(TFT_BL, duty);
-}
-
-void drawMainScreen() {
-  TariffTable t = tariffs[currentUtil];
-  float cyclePesos = calculateDominicanBill(cycleKwh, currentUtil);
-  float todayPesos = (todayKwh > 0.0) ? (calculateDominicanBill(todayKwh, currentUtil) - t.fixedFee) : 0.0;
-
-  // Determine alert severity
-  bool isCliffOrOverBudget = false;
-  bool isWarningZone = false;
-  float progressPct = 0.0;
-
-  if (t.isFlat) {
-    progressPct = (monthlyPesoBudget > 0) ? (cyclePesos / monthlyPesoBudget) * 100.0 : 0.0;
-    if (progressPct >= 100.0) isCliffOrOverBudget = true;
-    else if (progressPct >= 80.0) isWarningZone = true;
-  } else {
-    progressPct = (cycleKwh / 700.0) * 100.0;
-    if (cycleKwh > 700.0) isCliffOrOverBudget = true;
-    else if (cycleKwh >= 550.0) isWarningZone = true;
-  }
-
-  // Automatic 100% full brightness wake-up on warning or inverter mode
-  uint16_t perimeterColor = C_GREEN;
-  if (!gridActive || lineVoltage < 85.0) {
-    perimeterColor = C_ORANGE;
-    setBacklightPercent(100);
-  } else if (isCliffOrOverBudget) {
-    perimeterColor = C_RED;
-    setBacklightPercent(100);
-  } else if (isWarningZone) {
-    perimeterColor = C_YELLOW;
-    setBacklightPercent(100);
-  } else {
-    setBacklightPercent(80);
-  }
-
-  gfx->fillScreen(C_BG);
-
-  // 6px Full-Screen Glowing Perimeter Frame
-  for (int i = 0; i < 6; i++) {
-    gfx->drawRect(i, i, 800 - (2 * i), 480 - (2 * i), perimeterColor);
-  }
-
-  // Header
-  gfx->setTextColor(C_GREEN);
-  gfx->setTextSize(3);
-  gfx->setCursor(24, 20);
-  gfx->print("TARIFAVIVO");
-
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(2);
-  gfx->setCursor(220, 25);
-  gfx->print(t.name);
-
-  // Grid vs Inverter Pill (Top Right)
-  uint16_t pillColor = (gridActive && lineVoltage >= 85.0) ? C_GREEN : C_ORANGE;
-  gfx->fillRoundRect(575, 16, 200, 36, 18, pillColor);
-  gfx->setTextColor(C_BG);
-  gfx->setTextSize(2);
-  gfx->setCursor(595, 26);
-  gfx->print((gridActive && lineVoltage >= 85.0) ? "RED ACTIVA" : "MODO INVERSOR");
-
-  // Left Card: Today's Usage
-  gfx->fillRoundRect(24, 70, 365, 180, 14, C_CARD);
-  gfx->drawRoundRect(24, 70, 365, 180, 14, C_BORDER);
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(2);
-  gfx->setCursor(44, 90);
-  gfx->print("CONSUMO DE HOY");
-
-  gfx->setTextColor(C_TEXT);
-  gfx->setTextSize(4);
-  gfx->setCursor(44, 130);
-  gfx->printf("RD$ %.2f", todayPesos);
-
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(2);
-  gfx->setCursor(44, 195);
-  gfx->printf("%.2f kWh", todayKwh);
-
-  // Right Card: Billing Cycle (Lights up Yellow or Red on Alert)
-  uint16_t cycleBg = isCliffOrOverBudget ? C_RED_DARK : C_CARD;
-  uint16_t cycleBorder = isCliffOrOverBudget ? C_RED : (isWarningZone ? C_YELLOW : C_BORDER);
-  uint16_t cycleText = isCliffOrOverBudget ? C_RED : (isWarningZone ? C_YELLOW : C_TEXT);
-
-  gfx->fillRoundRect(411, 70, 365, 180, 14, cycleBg);
-  gfx->drawRoundRect(411, 70, 365, 180, 14, cycleBorder);
-  gfx->drawRoundRect(412, 71, 363, 178, 13, cycleBorder);
-
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(2);
-  gfx->setCursor(431, 90);
-  gfx->print("CICLO DE FACTURACION");
-
-  gfx->setTextColor(cycleText);
-  gfx->setTextSize(4);
-  gfx->setCursor(431, 130);
-  gfx->printf("RD$ %.2f", cyclePesos);
-
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(2);
-  gfx->setCursor(431, 195);
-  if (t.isFlat) {
-    gfx->printf("%.2f kWh (RD$ %.2f/kWh)", cycleKwh, t.t1);
-  } else {
-    gfx->printf("%.2f kWh total", cycleKwh);
-  }
-
-  // Bottom Progress Card (700 kWh Cliff OR Monthly Peso Budget)
-  gfx->fillRoundRect(24, 268, 752, 132, 14, C_CARD);
-  gfx->drawRoundRect(24, 268, 752, 132, 14, cycleBorder);
-
-  gfx->setTextColor(C_TEXT);
-  gfx->setTextSize(2);
-  gfx->setCursor(44, 286);
-  if (t.isFlat) {
-    gfx->printf("PRESUPUESTO MENSUAL (Meta: RD$ %.0f)", monthlyPesoBudget);
-  } else {
-    gfx->print("ESCALON DE SUBSIDIO (700 kWh)");
-  }
-
-  // Status text right-aligned
-  gfx->setTextColor(cycleText);
-  gfx->setCursor(410, 286);
-  if (t.isFlat) {
-    float remPesos = monthlyPesoBudget - cyclePesos;
-    if (remPesos < 0) gfx->printf("EXCEDIDO POR RD$ %.0f!", fabs(remPesos));
-    else gfx->printf("Quedan RD$ %.0f disponibles", remPesos);
-  } else {
-    float remKwh = 700.0 - cycleKwh;
-    if (remKwh < 0) gfx->print("ALERTA: 700 kWh SUPERADO!");
-    else gfx->printf("Faltan %.1f kWh al escalon", remKwh);
-  }
-
-  // Progress Bar
-  int barW = 712;
-  int fillW = constrain((int)((progressPct / 100.0) * barW), 0, barW);
-  uint16_t barColor = isCliffOrOverBudget ? C_RED : (isWarningZone ? C_YELLOW : C_GREEN);
-
-  gfx->fillRoundRect(44, 322, barW, 28, 8, 0x2104);
-  if (fillW > 0) {
-    gfx->fillRoundRect(44, 322, fillW, 28, 8, barColor);
-  }
-
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(2);
-  gfx->setCursor(44, 364);
-  gfx->printf("Corte: Dia %d | %s | %.0f W | %.1f V",
-              billingResetDay,
-              wifiCloudMode ? "Con Wi-Fi + App" : "Solo Pantalla (Sin Internet)",
-              activeWatts,
-              lineVoltage);
-
-  // Footer
-  gfx->setTextColor(C_MUTED);
-  gfx->setTextSize(1);
-  gfx->setCursor(24, 420);
-  gfx->printf("Uso informativo. No sustituye medidor oficial ni calibracion INDOCAL. | Estado: %s | Mantener BOOT 3s: Configuracion Instalador",
-              lastSyncLabel.c_str());
-}
-
-void drawInstallerScreen() {
-  gfx->fillScreen(C_BG);
-  gfx->drawRect(4, 4, 792, 472, C_YELLOW);
-
-  gfx->setTextColor(C_YELLOW);
-  gfx->setTextSize(3);
-  gfx->setCursor(30, 25);
-  gfx->print("CONFIGURACION DE INSTALADOR (60 SEG)");
-
-  gfx->setTextColor(C_TEXT);
-  gfx->setTextSize(2);
-  gfx->setCursor(30, 85);
-  gfx->printf("1. Distribuidora Activa:  %s", tariffs[currentUtil].name);
-
-  gfx->setCursor(30, 135);
-  gfx->printf("2. Modo de Conexion:      %s", wifiCloudMode ? "Pantalla + App (Con Wi-Fi)" : "Solo Pantalla (Sin Internet)");
-
-  gfx->setCursor(30, 185);
-  gfx->printf("3. Dia de Corte Mensual:  Dia %d", billingResetDay);
-
-  gfx->setCursor(30, 235);
-  gfx->printf("4. Ultima Sync Tarifas:   %s", lastSyncLabel.c_str());
-
-  gfx->fillRoundRect(30, 300, 740, 120, 12, C_CARD);
-  gfx->setTextColor(C_GREEN);
-  gfx->setCursor(50, 320);
-  gfx->print("Instrucciones Rapidas en Sitio:");
-  gfx->setTextColor(C_TEXT);
-  gfx->setCursor(50, 355);
-  gfx->print("- Toque corto BOOT: Cambiar Distribuidora (7 grids RD)");
-  gfx->setCursor(50, 385);
-  gfx->print("- Mantener BOOT 3s: Guardar y Volver (Sync Tarifas si hay Wi-Fi)");
-}
-
-// ==========================================
-// 7. SETUP & MAIN LOOP
-// ==========================================
-void setup() {
-  Serial.begin(115200);
-  pinMode(TFT_BL, OUTPUT);
-  pinMode(BOOT_BTN, INPUT_PULLUP);
-  setBacklightPercent(90);
-
-  loadSavedPreferences();
-
-  gfx->begin();
-  setupNetworking();
-  drawMainScreen();
-}
-
-void loop() {
-  // Handle BOOT button for on-site installer setup without a computer
-  if (digitalRead(BOOT_BTN) == LOW) {
-    if (bootHoldStart == 0) bootHoldStart = millis();
-    if (millis() - bootHoldStart > 2500) {
-      installerMenuOpen = !installerMenuOpen;
-      if (!installerMenuOpen) {
-        saveStateToFlash();
-        setupNetworking(); // Automatically syncs latest tariffs if Wi-Fi/hotspot connected
-        drawMainScreen();
-      } else {
-        drawInstallerScreen();
-      }
-      bootHoldStart = 0;
-      delay(600);
-    }
-  } else {
-    if (bootHoldStart > 0 && (millis() - bootHoldStart < 1500) && installerMenuOpen) {
-      // Short press inside installer menu cycles through the 7 Dominican utilities
-      currentUtil = (currentUtil + 1) % 7;
-      drawInstallerScreen();
-      delay(250);
-    }
-    bootHoldStart = 0;
-  }
-
-  // Periodic tariff auto-sync every 6 hours when Wi-Fi / Hotspot is available
-  if (!installerMenuOpen && WiFi.status() == WL_CONNECTED && (millis() - lastTariffSyncMs > 21600000UL)) {
-    syncTariffsFromCloud();
-    lastTariffSyncMs = millis();
-    drawMainScreen();
-  }
-
-  // Refresh display every 5 seconds
-  if (!installerMenuOpen && (millis() - lastPollMs > 5000)) {
-    lastPollMs = millis();
-    drawMainScreen();
-  }
-}
