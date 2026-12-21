@@ -766,15 +766,18 @@ async function demoToggleInverter() {
 }
 
 async function demoReset() {
-  const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
-  await fetch(`/api/v1/admin/reset/${encodeURIComponent(devId)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pin: adminPin, archive: true })
-  });
-  await loadDevice();
-  switchTab('usage');
-}
+    const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
+    const res = await fetch(`/api/v1/reset/${encodeURIComponent(devId)}?pin=${encodeURIComponent(adminPin)}`, {
+      method: 'POST'
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.detail || 'Error al reiniciar el ciclo (403/404)');
+      return;
+    }
+    await loadDevice();
+    switchTab('usage');
+  }
 
 applyLang();
 loadDevice();
