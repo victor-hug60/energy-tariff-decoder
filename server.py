@@ -4,6 +4,9 @@ import json
 import sqlite3
 import asyncio
 import urllib.request
+import time
+import hmac
+import hashlib
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any, List
 from fastapi import FastAPI, HTTPException, Header
@@ -256,7 +259,108 @@ def init_db():
     conn.close()
 
 init_db()
+# --- TUYA CLOUD LIVE METER BRIDGE (EARU DUAL-CT -> DEV_001) ---
+TUYA_ACCESS_ID = os.environ.get("TUYA_ACCESS_ID", "").strip()
+TUYA_ACCESS_SECRET = os.environ.get("TUYA_ACCESS_SECRET", "").strip()
+TUYA_DEVICE_ID = os.environ.get("TUYA_DEVICE_ID", "").strip()
+TUYA_BASE_URL = os.environ.get("TUYA_BASE_URL", "https://tuyaus.com").strip()
+_last_tuya_raw_kwh: Optional[float] = None
 
+def _tuya_sign(client_id: str, secret: str, t: str, method: str, path: str, access_token: str = "", body: str = "") -> str:
+    body_hash = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    string_to_sign = f"{method}\n{body_hash}\n\n{path}"
+    raw = f"{client_id}{access_token}{t}{string_to_sign}"
+    return hmac.new(secret.encode("utf-8"), raw.encode("utf-8"), hashlib.sha256).hexdigest().upper()
+
+def fetch_tuya_meter_dps() -> Dict[str, Any]:
+    if not (TUYA_ACCESS_ID and TUYA_ACCESS_SECRET and TUYA_DEVICE_ID):
+        return {}
+    t1 = str(int(time.time() * 1000))
+    token_path = "/v1.0/token?grant_type=1"
+    req1 = urllib.request.Request(
+        f"{TUYA_BASE_URL}{token_path}",
+        headers={
+            "client_id": TUYA_ACCESS_ID,
+            "sign": _tuya_sign(TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, t1, "GET", token_path),
+            "t": t1,
+            "sign_method": "HMAC-SHA256",
+        },
+    )
+    with urllib.request.urlopen(req1, timeout=10) as r1:
+        token_data = json.loads(r1.read().decode("utf-8"))
+    access_token = token_data.get("result", {}).get("access_token", "")
+    if not access_token:
+        return {}
+
+    t2 = str(int(time.time() * 1000))
+    status_path = f"/v1.0/iot-03/devices/{TUYA_DEVICE_ID}/status"
+    req2 = urllib.request.Request(
+        f"{TUYA_BASE_URL}{status_path}",
+        headers={
+            "client_id": TUYA_ACCESS_ID,
+            "access_token": access_token,
+            "sign": _tuya_sign(TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, t2, "GET", status_path, access_token),
+            "t": t2,
+            "sign_method": "HMAC-SHA256",
+        },
+    )
+    with urllib.request.urlopen(req2, timeout=10) as r2:
+        status_data = json.loads(r2.read().decode("utf-8"))
+    return {item["code"]: item["value"] for item in status_data.get("result", [])}
+
+async def tuya_polling_loop():
+    global _last_tuya_raw_kwh
+    while True:
+        try:
+            dps = await asyncio.to_thread(fetch_tuya_meter_dps)
+            if dps:
+                # Active power (W) across both CT clamps
+                raw_power = dps.get("power_total")
+                if raw_power is None:
+                    raw_power = float(dps.get("power_1", 0)) + float(dps.get("power_2", 0))
+                watts = max(0.0, float(raw_power))
+
+                # Cumulative energy (kWh, Tuya scale=2 -> divide by 100)
+                raw_energy = dps.get("forward_energy_total")
+                if raw_energy is None:
+                    raw_energy = float(dps.get("forward_energy_1", 0)) + float(dps.get("forward_energy_2", 0))
+                meter_kwh = max(0.0, float(raw_energy) / 100.0)
+
+                # Line voltage (V, Tuya scale=1 -> divide by 10 if > 400)
+                raw_v = float(dps.get("voltage_1", dps.get("cur_voltage", 1205)))
+                volts = (raw_v / 10.0) if raw_v > 400 else raw_v
+
+                delta_kwh = 0.0
+                if _last_tuya_raw_kwh is not None and meter_kwh >= _last_tuya_raw_kwh:
+                    delta_kwh = meter_kwh - _last_tuya_raw_kwh
+                _last_tuya_raw_kwh = meter_kwh
+
+                today_str = datetime.now(AST_TZ).strftime("%Y-%m-%d")
+                conn = get_db()
+                cur = conn.cursor()
+                cur.execute("SELECT cycle_kwh, today_kwh, today_date FROM devices WHERE device_id = 'DEV_001'")
+                row = cur.fetchone()
+                if row:
+                    base_today = float(row["today_kwh"]) if row["today_date"] == today_str else 0.0
+                    new_cycle = round(float(row["cycle_kwh"]) + delta_kwh, 4)
+                    new_today = round(base_today + delta_kwh, 4)
+                    cur.execute(
+                        """UPDATE devices
+                           SET cycle_kwh = ?, today_kwh = ?, today_date = ?,
+                               active_watts = ?, voltage = ?, updated_at = ?
+                           WHERE device_id = 'DEV_001'""",
+                        (new_cycle, new_today, today_str, round(watts, 1), round(volts, 1), now_ast_str()),
+                    )
+                    conn.commit()
+                conn.close()
+        except Exception as e:
+            print(f"[TUYA POLL ERROR] {e}")
+        await asyncio.sleep(10)
+
+@app.on_event("startup")
+async def _start_tuya_poller():
+    if TUYA_ACCESS_ID and TUYA_ACCESS_SECRET and TUYA_DEVICE_ID:
+        asyncio.create_task(tuya_polling_loop())
 def get_all_tariffs() -> Dict[str, Dict[str, Any]]:
     conn = get_db()
     rows = conn.execute("SELECT code, data_json FROM tariffs").fetchall()
