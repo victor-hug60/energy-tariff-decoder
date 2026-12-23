@@ -254,7 +254,21 @@ def init_db():
             "DEV_001", "Cliente Piloto", "edenorte", 1, 19.4517, -70.6970,
             15, month_str, 6000.0, 0.0, 0.0, today_str, 420.0, 120.5, now_ast_str()
         ))
-
+ try:
+        cur.execute("ALTER TABLE devices ADD COLUMN viewer_pin TEXT DEFAULT ''")
+    except Exception:
+        pass
+    cur.execute("UPDATE devices SET viewer_pin = '2580' WHERE device_id = 'DEV_001' AND (viewer_pin IS NULL OR viewer_pin = '')")
+    cur.execute("""
+        INSERT OR IGNORE INTO devices (
+            device_id, client_name, utility_code, auto_gps, lat, lon,
+            reset_day, last_reset_month, monthly_budget_rd,
+            cycle_kwh, today_kwh, today_date, active_watts, voltage, updated_at, viewer_pin
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        "DEMO_001", "Cliente Demo", "edenorte", 1, 19.4517, -70.6970,
+        15, month_str, 6000.0, 142.5, 6.4, today_str, 485.0, 120.5, now_ast_str(), ""
+    ))
     conn.commit()
     conn.close()
 
@@ -700,10 +714,15 @@ def api_resolve_watcher_alert(payload: WatcherActionIn):
     return {"status": "ok"}
 
 @app.get("/api/v1/dashboard/{device_id}")
-def get_dashboard(device_id: str):
+def get_dashboard(device_id: str, pin: str = ""):
     conn = get_db()
     row = conn.execute("SELECT * FROM devices WHERE device_id = ?", (device_id,)).fetchone()
-    if not row:
+    if row:
+        req_pin = (row["viewer_pin"] or "").strip() if "viewer_pin" in row.keys() else ""
+        if req_pin and pin.strip() != req_pin and pin.strip() != ADMIN_PIN:
+            conn.close()
+            raise HTTPException(status_code=401, detail="PIN requerido para ver este medidor")
+    if not row::
         today_str = datetime.now(AST_TZ).strftime("%Y-%m-%d")
         month_str = datetime.now(AST_TZ).strftime("%Y-%m")
         conn.execute("""
