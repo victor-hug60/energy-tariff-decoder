@@ -254,7 +254,7 @@ def init_db():
             "DEV_001", "Cliente Piloto", "edenorte", 1, 19.4517, -70.6970,
             15, month_str, 6000.0, 0.0, 0.0, today_str, 420.0, 120.5, now_ast_str()
         ))
- try:
+   try:
         cur.execute("ALTER TABLE devices ADD COLUMN viewer_pin TEXT DEFAULT ''")
     except Exception:
         pass
@@ -722,7 +722,7 @@ def get_dashboard(device_id: str, pin: str = ""):
         if req_pin and pin.strip() != req_pin and pin.strip() != ADMIN_PIN:
             conn.close()
             raise HTTPException(status_code=401, detail="PIN requerido para ver este medidor")
-    if not row::
+    if not row:
         today_str = datetime.now(AST_TZ).strftime("%Y-%m-%d")
         month_str = datetime.now(AST_TZ).strftime("%Y-%m")
         conn.execute("""
