@@ -479,18 +479,18 @@ async function loadDevice() {
         alert(`Medidor privado (${devId}): escribe tu PIN en el cuadro PIN y presiona Cargar.`);
         return;
       }
-      if (!res.ok) return;
+      if (!res.ok) {
+        alert(`Error (${res.status}) cargando ${devId}`);
+        return;
+      }
       if (pin) localStorage.setItem('tv_viewer_pin', pin);
       const data = await res.json();
       currentState = data;
       renderState(data);
       loadHistory(devId);
     } catch (e) {
-      console.error(e);
-    }
-  }
-  }
-}
+      alert(`Error de conexión: ${e.message}`);
+    }    
 
 function renderState(d) {
   const t = I18N[lang];
