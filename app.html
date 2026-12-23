@@ -458,16 +458,38 @@ function switchTab(tab) {
   }
 }
 
-async function loadDevice() {
-  const devId = document.getElementById('deviceIdInput').value.trim() || 'DEV_001';
-  try {
-    const res = await fetch(`/api/v1/status/${encodeURIComponent(devId)}`);
-    const data = await res.json();
-    currentState = data;
-    renderState(data);
-    loadHistory(devId);
-  } catch (e) {
-    console.error(e);
+let viewerPin = localStorage.getItem('tv_viewer_pin') || '';
+
+  async function loadDevice() {
+    const input = document.getElementById('deviceIdInput');
+    const devId = (input && input.value.trim()) ? input.value.trim().toUpperCase() : 'DEMO_001';
+    if (input && !input.value.trim()) input.value = 'DEMO_001';
+    try {
+      let res = await fetch(`/api/v1/status/${encodeURIComponent(devId)}?pin=${encodeURIComponent(viewerPin)}`);
+      if (res.status === 401) {
+        const entered = prompt(`Ingresa el PIN privado para ${devId}:`);
+        if (!entered) {
+          if (input) input.value = 'DEMO_001';
+          return;
+        }
+        viewerPin = entered.trim();
+        localStorage.setItem('tv_viewer_pin', viewerPin);
+        res = await fetch(`/api/v1/status/${encodeURIComponent(devId)}?pin=${encodeURIComponent(viewerPin)}`);
+      }
+      if (!res.ok) {
+        localStorage.removeItem('tv_viewer_pin');
+        viewerPin = '';
+        alert('PIN incorrecto para este medidor');
+        if (input) input.value = 'DEMO_001';
+        return;
+      }
+      const data = await res.json();
+      currentState = data;
+      renderState(data);
+      loadHistory(devId);
+    } catch (e) {
+      console.error(e);
+    }
   }
 }
 
