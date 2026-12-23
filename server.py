@@ -252,14 +252,13 @@ def init_db():
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             "DEV_001", "Cliente Piloto", "edenorte", 1, 19.4517, -70.6970,
-            15, month_str, 6000.0, 0.0, 0.0, today_str, 420.0, 120.5, now_ast_str()
-        ))
-   try:
+        15, month_str, 6000.0, 0.0, 0.0, today_str, 420.0, 120.5, now_ast_str()
+    ))
+    try:
         cur.execute("ALTER TABLE devices ADD COLUMN viewer_pin TEXT DEFAULT ''")
     except Exception:
         pass
     cur.execute("UPDATE devices SET viewer_pin = '2580' WHERE device_id = 'DEV_001' AND (viewer_pin IS NULL OR viewer_pin = '')")
-    cur.execute("""
         INSERT OR IGNORE INTO devices (
             device_id, client_name, utility_code, auto_gps, lat, lon,
             reset_day, last_reset_month, monthly_budget_rd,
