@@ -378,19 +378,38 @@
       const devId = document.getElementById("instDeviceId").value.trim().toUpperCase() || "DEV_001";
       const clientName = document.getElementById("instClientName").value.trim() || "Cliente Piloto";
       const utilityChoice = document.getElementById("instUtility").value;
-    </button>
-    <button type="button" class="nav-btn" id="nav-installer" data-tab="installer">
-      <span>🛠</span><span id="lblNavInst">Instalador</span>
-    </button>
-    <button type="button" class="nav-btn" id="nav-support" data-tab="support">
-      <span>💬</span><span id="lblNavSup">Soporte</span>
-    </button>
-  </nav>
+      const resetDay = parseInt(document.getElementById("instResetDay").value || "15", 10);
+      const budgetRd = parseFloat(document.getElementById("instBudget").value || "6000");
+      const statusEl = document.getElementById("instStatus");
 
-  <script>
-    const WA_DIGITS = String.fromCharCode(49, 56, 52, 57, 53, 52, 53, 55, 50, 49, 57);
-    let lang = "es";
+      const sendPayload = async (lat, lon) => {
+        statusEl.innerText = lang === "es" ? "Guardando..." : "Saving...";
+        const res = await fetch("/api/v1/setup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            device_id: devId, client_name: clientName,
+            utility_override: utilityChoice === "AUTO" ? "" : utilityChoice,
+            latitude: lat, longitude: lon, reset_day: resetDay, monthly_budget_rd: budgetRd
+          })
+        });
+        if (res.ok) {
+          statusEl.innerText = lang === "es" ? "Configuración guardada." : "Setup saved.";
+          document.getElementById("deviceIdInput").value = devId;
+          await loadDevice();
+          switchTab("usage");
+        }
+      };
 
+      if (useGps && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => sendPayload(pos.coords.latitude, pos.coords.longitude),
+          () => sendPayload(19.4517, -70.6970)
+        );
+      } else {
+        await sendPayload(19.4517, -70.6970);
+      }
+    }
     const I18N = {
       es: {
         langBtn: "EN", gridOn: "RED ACTIVA", gridInv: "INVERSOR", load: "Cargar",
