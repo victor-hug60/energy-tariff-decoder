@@ -259,15 +259,10 @@ def init_db():
     except Exception:
         pass
     cur.execute("UPDATE devices SET viewer_pin = '2580' WHERE device_id = 'DEV_001' AND (viewer_pin IS NULL OR viewer_pin = '')")
-        INSERT OR IGNORE INTO devices (
-            device_id, client_name, utility_code, auto_gps, lat, lon,
-            reset_day, last_reset_month, monthly_budget_rd,
-            cycle_kwh, today_kwh, today_date, active_watts, voltage, updated_at, viewer_pin
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        "DEMO_001", "Cliente Demo", "edenorte", 1, 19.4517, -70.6970,
-        15, month_str, 6000.0, 142.5, 6.4, today_str, 485.0, 120.5, now_ast_str(), ""
-    ))
+    cur.execute(
+        "INSERT OR IGNORE INTO devices (device_id, client_name, utility_code, auto_gps, lat, lon, reset_day, last_reset_month, monthly_budget_rd, cycle_kwh, today_kwh, today_date, active_watts, voltage, updated_at, viewer_pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ("DEMO_001", "Cliente Demo", "edenorte", 1, 19.4517, -70.6970, 15, month_str, 6000.0, 142.5, 6.4, today_str, 485.0, 120.5, now_ast_str(), "")
+    )
     conn.commit()
     conn.close()
 
