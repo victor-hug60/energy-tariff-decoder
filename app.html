@@ -263,8 +263,17 @@
 
     function switchTab(name) {
       ["usage", "installer", "support"].forEach((tab) => {
-        document.getElementById(`tab-${tab}`).classList.toggle("hidden", tab !== name);
-        document.getElementById(`nav-${tab}`).classList.toggle("active", tab === name);
+        const el = document.getElementById(`tab-${tab}`);
+        const nav = document.getElementById(`nav-${tab}`);
+        if (el) {
+          el.classList.toggle("hidden", tab !== name);
+          el.style.display = (tab === name) ? "block" : "none";
+          if (tab === name && el.parentElement && el.parentElement.tagName === "MAIN") {
+            el.parentElement.classList.remove("hidden");
+            el.parentElement.style.display = "block";
+          }
+        }
+        if (nav) nav.classList.toggle("active", tab === name);
       });
       if (name === "support") updateWhatsAppLink();
     }
