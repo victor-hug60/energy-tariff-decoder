@@ -874,8 +874,8 @@ def manual_reset_cycle(device_id: str, pin: str = ""):
     conn.close()
     return get_dashboard(device_id)
 @app.get("/api/v1/status/{device_id}")
-async def get_device_status_compat(device_id: str):
-    data = get_dashboard(device_id)
+async def get_device_status_compat(device_id: str, pin: str = ""):
+    data = get_dashboard(device_id, pin)
     if isinstance(data, dict):
         data["today_pesos"] = data.get("today_rd", data.get("today_pesos", 0.0))
         data["cycle_pesos"] = data.get("cycle_rd", data.get("cycle_pesos", 0.0))
