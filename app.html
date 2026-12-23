@@ -471,7 +471,7 @@ async function loadDevice() {
     try {
       const res = await fetch(`/api/v1/status/${encodeURIComponent(devId)}?pin=${encodeURIComponent(pin)}`);
       if (res.status === 401) {
-        localStorage.removeItem('tv_viewer_pin');
+        localStorage.removeItem('tv_viewer_pin');y
         if (pinInput) {
           pinInput.value = '';
           pinInput.focus();
