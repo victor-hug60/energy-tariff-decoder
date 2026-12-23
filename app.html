@@ -53,7 +53,7 @@
     .hidden { display: none !important; }
     .field-group { margin-bottom: 10px; }
     .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; max-width: 540px; margin: 0 auto; z-index: 100; }
+    .nav { display: flex; justify-content: space-around; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px; margin-bottom: 14px; }
     .nav-btn { background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .nav-btn.active { color: var(--green); }
   </style>
@@ -66,7 +66,17 @@
       <span class="status-pill pill-grid" id="gridBadge">RED ACTIVA</span>
     </div>
   </header>
-
+<nav class="nav">
+    <button type="button" class="nav-btn active" id="nav-usage" data-tab="usage">
+      <span>⚡</span><span id="lblNavUsage">Mi Consumo</span>
+      </button>
+    <button type="button" class="nav-btn" id="nav-installer" data-tab="installer">
+      <span>🛠</span><span id="lblNavInst">Instalador</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-support" data-tab="support">
+      <span>💬</span><span id="lblNavSup">Soporte</span>
+    </button>
+  </nav>
   <section id="tab-usage">
     <div class="card">
       <div class="device-row">
@@ -190,17 +200,7 @@
     </div>
   </main>
 
-  <nav class="nav">
-    <button type="button" class="nav-btn active" id="nav-usage" data-tab="usage">
-      <span>⚡</span><span id="lblNavUsage">Mi Consumo</span>
-      </button>
-    <button type="button" class="nav-btn" id="nav-installer" data-tab="installer">
-      <span>🛠</span><span id="lblNavInst">Instalador</span>
-    </button>
-    <button type="button" class="nav-btn" id="nav-support" data-tab="support">
-      <span>💬</span><span id="lblNavSup">Soporte</span>
-    </button>
-  </nav>
+  
 
   <script>
     const WA_DIGITS = String.fromCharCode(49, 56, 52, 57, 53, 52, 53, 55, 50, 49, 57);
