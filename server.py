@@ -713,7 +713,59 @@ def root():
         "utilities_supported": list(DEFAULT_TARIFFS.keys()),
         "rate_watcher": "active (daily automatic check on cepm.com.do & sie.gob.do)"
     }
+import struct, zlib
+from fastapi.responses import Response, JSONResponse
+def _build_tarifavivo_png(size: int = 192) -> bytes:
+    bg = (16, 185, 129, 255)
+    bolt = (5, 46, 22, 255)
+    poly = [
+        (0.54, 0.14), (0.24, 0.56), (0.48, 0.56),
+        (0.44, 0.86), (0.76, 0.44), (0.52, 0.44)
+    ]
 
+    def in_poly(x: float, y: float) -> bool:
+        inside = False
+        j = len(poly) - 1
+        for i in range(len(poly)):
+            xi, yi = poly[i]
+            xj, yj = poly[j]
+            if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi):
+                inside = not inside
+            j = i
+        return inside
+
+    raw = bytearray()
+    for py in range(size):
+        raw.append(0)
+        ny = (py + 0.5) / size
+        for px in range(size):
+            nx = (px + 0.5) / size
+            raw.extend(bolt if in_poly(nx, ny) else bg)
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+
+    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+
+@app.get("/apple-touch-icon.png")
+@app.get("/icon-192.png")
+def get_app_icon():
+    return Response(content=_build_tarifavivo_png(192), media_type="image/png")
+
+@app.get("/manifest.webmanifest")
+def get_manifest():
+    return JSONResponse({
+        "name": "TARIFAVIVO | Monitor Eléctrico RD",
+        "short_name": "TARIFAVIVO",
+        "start_url": "/app",
+        "display": "standalone",
+        "background_color": "#0b1120",
+        "theme_color": "#10b981",
+        "icons": [
+            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}
+        ]
+    })
 @app.get("/app")
 def serve_app():
     if os.path.exists("app.html"):
