@@ -449,7 +449,19 @@
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
+const params = new URLSearchParams(window.location.search);
+      const urlDevId = (params.get("id") || "").trim().toUpperCase();
+      const urlPin = (params.get("pin") || "").trim();
 
+      if (urlDevId) {
+        const devInput = document.getElementById("deviceIdInput");
+        if (devInput) devInput.value = urlDevId;
+      }
+      if (urlPin) {
+        const pinInput = document.getElementById("viewerPinInput");
+        if (pinInput) pinInput.value = urlPin;
+        localStorage.setItem("tv_viewer_pin", urlPin);
+      }
       applyLang();
       loadDevice();
       setInterval(loadDevice, 15000);
