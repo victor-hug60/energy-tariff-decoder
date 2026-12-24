@@ -161,6 +161,101 @@ DEFAULT_TARIFFS: Dict[str, Dict[str, Any]] = {
         "default_budget_rd": 12000.0,
         "source_url": "https://www.sie.gob.do/",
         "updated_at": "2026-12-01 00:00:00 AST"
+    },
+    "COSTASUR": {
+        "code": "COSTASUR",
+        "name": "Costasur Dominicana (La Romana)",
+        "region": "Casa de Campo / La Romana",
+        "type": "flat",
+        "fixed_charge": 126.81,
+        "tier1_max": 0.0,
+        "tier1_rate": 0.0,
+        "tier2_max": 0.0,
+        "tier2_rate": 0.0,
+        "tier3_max": 0.0,
+        "tier3_rate": 0.0,
+        "cliff_kwh": 0.0,
+        "cliff_rate": 0.0,
+        "flat_rate": 21.95,
+        "default_budget_rd": 15000.0,
+        "source_url": "https://sie.gob.do",
+        "updated_at": "2026-12-01 00:00:00 AST"
+    },
+    "EDP": {
+        "code": "EDP",
+        "name": "EDP (El Progreso)",
+        "region": "Este / El Seibo / Hato Mayor",
+        "type": "flat",
+        "fixed_charge": 126.81,
+        "tier1_max": 0.0,
+        "tier1_rate": 0.0,
+        "tier2_max": 0.0,
+        "tier2_rate": 0.0,
+        "tier3_max": 0.0,
+        "tier3_rate": 0.0,
+        "cliff_kwh": 0.0,
+        "cliff_rate": 0.0,
+        "flat_rate": 19.75,
+        "default_budget_rd": 12000.0,
+        "source_url": "https://sie.gob.do",
+        "updated_at": "2026-12-01 00:00:00 AST"
+    },
+    "CAP CANA": {
+        "code": "CAP CANA",
+        "name": "Cap Cana Energy",
+        "region": "Cap Cana / Punta Cana",
+        "type": "flat",
+        "fixed_charge": 126.81,
+        "tier1_max": 0.0,
+        "tier1_rate": 0.0,
+        "tier2_max": 0.0,
+        "tier2_rate": 0.0,
+        "tier3_max": 0.0,
+        "tier3_rate": 0.0,
+        "cliff_kwh": 0.0,
+        "cliff_rate": 0.0,
+        "flat_rate": 23.10,
+        "default_budget_rd": 18000.0,
+        "source_url": "https://sie.gob.do",
+        "updated_at": "2026-12-01 00:00:00 AST"
+    },
+    "BAVARO": {
+        "code": "BAVARO",
+        "name": "Bávaro Isolated Systems",
+        "region": "Bávaro / Verón",
+        "type": "flat",
+        "fixed_charge": 126.81,
+        "tier1_max": 0.0,
+        "tier1_rate": 0.0,
+        "tier2_max": 0.0,
+        "tier2_rate": 0.0,
+        "tier3_max": 0.0,
+        "tier3_rate": 0.0,
+        "cliff_kwh": 0.0,
+        "cliff_rate": 0.0,
+        "flat_rate": 22.50,
+        "default_budget_rd": 15000.0,
+        "source_url": "https://sie.gob.do",
+        "updated_at": "2026-12-01 00:00:00 AST"
+    },
+    "AISLADO": {
+        "code": "AISLADO",
+        "name": "Sistemas Aislados RD",
+        "region": "Zonas Aisladas / Turismo",
+        "type": "flat",
+        "fixed_charge": 126.81,
+        "tier1_max": 0.0,
+        "tier1_rate": 0.0,
+        "tier2_max": 0.0,
+        "tier2_rate": 0.0,
+        "tier3_max": 0.0,
+        "tier3_rate": 0.0,
+        "cliff_kwh": 0.0,
+        "cliff_rate": 0.0,
+        "flat_rate": 21.00,
+        "default_budget_rd": 12000.0,
+        "source_url": "https://sie.gob.do",
+        "updated_at": "2026-12-01 00:00:00 AST"
     }
 }
 
@@ -401,8 +496,8 @@ def detect_utility_from_gps(lat: float, lon: float) -> str:
 
 def calculate_bill(kwh: float, tariff: Dict[str, Any]) -> Dict[str, Any]:
     kwh = max(0.0, float(kwh))
-    fixed = float(tariff.get("fixed_charge", 40.33))
     ttype = tariff.get("type", "tiered")
+    fixed = 126.81 if (ttype == "tiered" and kwh > 100.0) else float(tariff.get("fixed_charge", 40.33))
 
     if ttype == "flat":
         rate = float(tariff.get("flat_rate", 22.90))
