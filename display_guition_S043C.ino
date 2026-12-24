@@ -50,7 +50,11 @@ enum UtilityCode {
   UTIL_CEPM     = 3,
   UTIL_PPEL     = 4,
   UTIL_CEB      = 5,
-  UTIL_LUZFUERZA= 6
+  UTIL_LUZFUERZA= 6, UTIL_COSTASUR  = 7,
+  UTIL_EDP       = 8,
+  UTIL_CAPCANA   = 9,
+  UTIL_BAVARO    = 10,
+  UTIL_AISLADO   = 11
 };
 
 struct TariffTable {
@@ -61,33 +65,24 @@ struct TariffTable {
   float t2;
   float t3;
   float cliff;
-  float fixedFee;
+  float fixedLow;
+  float fixedHigh;
 };
 
-TariffTable tariffs[7] = {
-  {"Edenorte Dominicana",         "EDENORTE",  false, 5.97,  8.51, 13.83, 14.04, 40.33},
-  {"Edesur Dominicana",           "EDESUR",    false, 6.05,  8.59, 12.89, 13.09, 40.33},
-  {"Edeeste Dominicana",          "EDEESTE",   false, 6.17,  8.71, 13.04, 13.26, 40.33},
-  {"CEPM Punta Cana / Bavaro",    "CEPM",      true,  22.90, 22.90, 22.90, 22.90, 150.00},
-  {"PPEL Costambar (Pto. Plata)", "PPEL",      true,  28.43, 28.43, 28.43, 28.43, 180.00},
-  {"CEB Bayahibe / Dominicus",    "CEB",       true,  22.90, 22.90, 22.90, 22.90, 150.00},
-  {"Luz y Fuerza Las Terrenas",   "LUZFUERZA", true,  24.08, 24.08, 24.08, 24.08, 160.00}
+TariffTable tariffs[12] = {
+  {"Edenorte Dominicana",  "EDENORTE", false,  5.97,  8.51, 13.83, 14.04,  40.33, 126.81},
+  {"Edesur Dominicana",    "EDESUR",   false,  5.97,  8.51, 13.83, 14.04,  40.33, 126.81},
+  {"Edeeste Dominicana",   "EDEESTE",  false,  5.97,  8.51, 13.83, 14.04,  40.33, 126.81},
+  {"CEPM (Punta Cana)",    "CEPM",     true,  22.90, 22.90, 22.90, 22.90, 126.81, 126.81},
+  {"PPEL (Puerto Plata)",  "PPEL",     true,  18.50, 18.50, 18.50, 18.50, 126.81, 126.81},
+  {"CEB (Bayahibe)",       "CEB",      true,  21.40, 21.40, 21.40, 21.40, 126.81, 126.81},
+  {"Luz y Fuerza (LT)",    "LYF",      true,  24.08, 24.08, 24.08, 24.08, 150.00, 150.00},
+  {"Costasur (La Romana)", "COSTASUR", true,  21.95, 21.95, 21.95, 21.95, 126.81, 126.81},
+  {"EDP (El Progreso)",    "EDP",      true,  19.75, 19.75, 19.75, 19.75, 126.81, 126.81},
+  {"Cap Cana Energy",      "CAPCANA",  true,  23.10, 23.10, 23.10, 23.10, 126.81, 126.81},
+  {"Bavaro Isolated",      "BAVARO",   true,  22.50, 22.50, 22.50, 22.50, 126.81, 126.81},
+  {"Sistemas Aislados",    "AISLADO",  true,  21.00, 21.00, 21.00, 21.00, 126.81, 126.81}
 };
-
-// Runtime State
-int currentUtil = UTIL_EDENORTE;
-bool wifiCloudMode = true; // Starts in Cloud Wi-Fi Sync ("Pantalla + App")
-int billingResetDay = 15;
-float monthlyPesoBudget = 12000.0;
-
-float cycleKwh = 0.0;
-float todayKwh = 0.0;
-float cyclePesosCloud = -1.0;
-float todayPesosCloud = -1.0;
-float activeWatts = 0.0;
-float lineVoltage = 120.5;
-bool gridActive = true;
-String lastSyncLabel = "Iniciando...";
 
 unsigned long lastPollMs = 0;
 unsigned long lastTariffSyncMs = 0;
@@ -110,25 +105,33 @@ bool installerMenuOpen = false;
 // 3. DOMINICAN TARIFF CALCULATOR (OFFLINE FALLBACK)
 // ==========================================
 float calculateDominicanBill(float kwh, int utilIdx) {
+  if (utilIdx < 0 || utilIdx >= 12) utilIdx = 0;
   TariffTable t = tariffs[utilIdx];
-  if (kwh <= 0.0) return t.fixedFee;
-  if (t.isFlat) return (kwh * t.t1) + t.fixedFee;
-  if (kwh > 700.0) return (kwh * t.cliff) + t.fixedFee;
+  float fixed = (kwh > 100.0f) ? t.fixedHigh : t.fixedLow;
 
-  float energyCost = 0.0;
-  if (kwh <= 200.0) {
+  if (kwh <= 0.0f) return fixed;
+  if (t.isFlat) return (kwh * t.t1) + fixed;
+  if (kwh > 700.0f) return (kwh * t.cliff) + fixed;
+
+  float energyCost = 0.0f;
+  if (kwh <= 200.0f) {
     energyCost = kwh * t.t1;
-  } else if (kwh <= 300.0) {
-    energyCost = (200.0 * t.t1) + ((kwh - 200.0) * t.t2);
+  } else if (kwh <= 300.0f) {
+    energyCost = (200.0f * t.t1) + ((kwh - 200.0f) * t.t2);
   } else {
-    energyCost = (200.0 * t.t1) + (100.0 * t.t2) + ((kwh - 300.0) * t.t3);
+    energyCost = (200.0f * t.t1) + (100.0f * t.t2) + ((kwh - 300.0f) * t.t3);
   }
-  return energyCost + t.fixedFee;
+  return energyCost + fixed;
 }
 
 int utilityCodeToIndex(const String& code) {
   String c = code;
   c.toLowerCase();
+  if (c == "costasur") return UTIL_COSTASUR;
+  if (c == "edp") return UTIL_EDP;
+  if (c == "cap cana" || c == "capcana") return UTIL_CAPCANA;
+  if (c == "bavaro") return UTIL_BAVARO;
+  if (c == "aislado") return UTIL_AISLADO;
   if (c == "edesur") return UTIL_EDESUR;
   if (c == "edeeste") return UTIL_EDEESTE;
   if (c == "cepm") return UTIL_CEPM;
@@ -156,24 +159,32 @@ void syncTariffsFromCloud() {
       JsonDocument doc;
       if (!deserializeJson(doc, payload)) {
         JsonObject root = doc.as<JsonObject>();
-        const char* keys[7] = {"edenorte", "edesur", "edeeste", "cepm", "ppel", "ceb", "luzyfuerza"};
-        for (int i = 0; i < 7; i++) {
-          if (root[keys[i]].is<JsonObject>()) {
-            JsonObject u = root[keys[i]];
-            if (u["t1"].is<float>()) tariffs[i].t1 = u["t1"].as<float>();
-            if (u["t2"].is<float>()) tariffs[i].t2 = u["t2"].as<float>();
-            if (u["t3"].is<float>()) tariffs[i].t3 = u["t3"].as<float>();
-            if (u["cliff"].is<float>()) tariffs[i].cliff = u["cliff"].as<float>();
-            if (u["fixed"].is<float>()) tariffs[i].fixedFee = u["fixed"].as<float>();
-
-            String prefix = "u" + String(i) + "_";
-            prefs.putFloat((prefix + "t1").c_str(), tariffs[i].t1);
-            prefs.putFloat((prefix + "t2").c_str(), tariffs[i].t2);
-            prefs.putFloat((prefix + "t3").c_str(), tariffs[i].t3);
-            prefs.putFloat((prefix + "cl").c_str(), tariffs[i].cliff);
-            prefs.putFloat((prefix + "fx").c_str(), tariffs[i].fixedFee);
-          }
+        const char* keys[12] = {
+      "edenorte", "edesur", "edeeste", "cepm", "ppel", "ceb",
+      "luzyfuerza", "costasur", "edp", "cap cana", "bavaro", "aislado"
+    };
+    for (int i = 0; i < 12; i++) {
+      if (root[keys[i]].is<JsonObject>()) {
+        JsonObject u = root[keys[i]];
+        if (u["t1"].is<float>()) tariffs[i].t1 = u["t1"].as<float>();
+        if (u["t2"].is<float>()) tariffs[i].t2 = u["t2"].as<float>();
+        if (u["t3"].is<float>()) tariffs[i].t3 = u["t3"].as<float>();
+        if (u["cliff"].is<float>()) tariffs[i].cliff = u["cliff"].as<float>();
+        if (u["fixed"].is<float>()) {
+          float fx = u["fixed"].as<float>();
+          tariffs[i].fixedLow = fx;
+          tariffs[i].fixedHigh = (i < 3) ? 126.81f : fx;
         }
+
+        String prefix = "u" + String(i) + "_";
+        prefs.putFloat((prefix + "t1").c_str(), tariffs[i].t1);
+        prefs.putFloat((prefix + "t2").c_str(), tariffs[i].t2);
+        prefs.putFloat((prefix + "t3").c_str(), tariffs[i].t3);
+        prefs.putFloat((prefix + "cl").c_str(), tariffs[i].cliff);
+        prefs.putFloat((prefix + "fx").c_str(), tariffs[i].fixedLow);
+        prefs.putFloat((prefix + "fh").c_str(), tariffs[i].fixedHigh);
+      }
+    }
         lastSyncLabel = "Tarifas Sync OK";
       }
     }
@@ -234,15 +245,17 @@ void loadSavedPreferences() {
     wifi_pass = DEFAULT_PASS;
   }
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < 12; i++) {
     String prefix = "u" + String(i) + "_";
     if (prefs.isKey((prefix + "t1").c_str())) {
       tariffs[i].t1 = prefs.getFloat((prefix + "t1").c_str(), tariffs[i].t1);
       tariffs[i].t2 = prefs.getFloat((prefix + "t2").c_str(), tariffs[i].t2);
       tariffs[i].t3 = prefs.getFloat((prefix + "t3").c_str(), tariffs[i].t3);
       tariffs[i].cliff = prefs.getFloat((prefix + "cl").c_str(), tariffs[i].cliff);
-      tariffs[i].fixedFee = prefs.getFloat((prefix + "fx").c_str(), tariffs[i].fixedFee);
+      tariffs[i].fixedLow = prefs.getFloat((prefix + "fx").c_str(), tariffs[i].fixedLow);
+      tariffs[i].fixedHigh = prefs.getFloat((prefix + "fh").c_str(), tariffs[i].fixedHigh);
     }
+  }
   }
 }
 
