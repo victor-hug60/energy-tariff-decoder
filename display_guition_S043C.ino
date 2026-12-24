@@ -187,7 +187,7 @@ void syncDashboardFromCloud() {
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
-  String url = String(SERVER_URL) + "/api/v1/dashboard/" + device_id;
+  String url = String(SERVER_URL) + "/api/v1/dashboard/" + device_id + "?pin=2580";
   if (http.begin(client, url)) {
     http.setTimeout(6000);
     int code = http.GET();
