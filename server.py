@@ -717,7 +717,7 @@ import struct, zlib
 from fastapi.responses import Response, JSONResponse
 def _build_tarifavivo_png(size: int = 192) -> bytes:
     bg = (16, 185, 129, 255)
-    bolt = (5, 46, 22, 255)
+    bolt = (250, 204, 21, 255)
     poly = [
         (0.54, 0.14), (0.24, 0.56), (0.48, 0.56),
         (0.44, 0.86), (0.76, 0.44), (0.52, 0.44)
