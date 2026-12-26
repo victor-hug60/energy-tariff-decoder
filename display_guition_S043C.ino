@@ -273,7 +273,41 @@ void saveStateToFlash() {
 
 // ==========================================
 // 5. NETWORK SETUP (OFFLINE AP VS CLOUD WIFI)
-// ==========================================
+void runOtaFirmwareUpdate() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[OTA] Sin Wi-Fi, cancelando actualizacion.");
+    return;
+  }
+
+  Serial.println("[OTA] Buscando actualizacion en GitHub Releases...");
+  gfx.fillScreen(0x0000);
+  gfx.setTextColor(0xFFFF);
+  gfx.setTextSize(2);
+  gfx.setCursor(40, 200);
+  gfx.println("Actualizando firmware TARIFAVIVO...");
+  gfx.setCursor(40, 240);
+  gfx.println("No desconecte la pantalla.");
+
+  WiFiClientSecure otaClient;
+  otaClient.setInsecure();
+
+  httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  httpUpdate.rebootOnUpdate(true);
+
+  t_httpUpdate_return ret = httpUpdate.update(otaClient, OTA_BIN_URL, FW_VERSION);
+
+  switch (ret) {
+    case HTTP_UPDATE_FAILED:
+      Serial.printf("[OTA] Error (%d): %s\n", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
+      break;
+    case HTTP_UPDATE_NO_UPDATES:
+      Serial.println("[OTA] Sin cambios disponibles.");
+      break;
+    case HTTP_UPDATE_OK:
+      Serial.println("[OTA] Actualizacion completada, reiniciando...");
+      break;
+  }
+}
 void setupNetworking() {
   WiFi.disconnect(true);
   delay(100);
