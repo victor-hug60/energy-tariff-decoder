@@ -24,7 +24,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DB_PATH = os.environ.get("TARIFAVIVO_DB", "tarifavivo.db")
+DB_PATH = os.environ.get("DB_PATH") or os.environ.get("TARIFAVIVO_DB", "tarifavivo.db")
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True) if os.path.dirname(DB_PATH) else None
 ADMIN_PIN = os.environ.get("TARIFAVIVO_ADMIN_PIN", "1978")
 AST_TZ = timezone(timedelta(hours=-4))
 
