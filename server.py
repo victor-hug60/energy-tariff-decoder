@@ -533,7 +533,7 @@ async def tuya_polling_loop():
               
         except Exception as e:
             print(f"[TUYA POLL ERROR] {e}")
-        await asyncio.sleep(10)
+        await asyncio.sleep(300)
 
 @app.on_event("startup")
 async def _start_tuya_poller():
