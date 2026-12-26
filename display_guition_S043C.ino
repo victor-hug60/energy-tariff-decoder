@@ -10,7 +10,7 @@
 #include <HTTPUpdate.h>
 
 const char* FW_VERSION = "1.0.1";
-const char* OTA_BIN_URL = "https://github.com";
+const char* OTA_BIN_URL = "https://github.com/victor-hug60/energy-tariff-decoder/releases/latest/download/display_guition_S043C_2.ino.bin";
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <Arduino_GFX_Library.h>
