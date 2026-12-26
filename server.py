@@ -354,6 +354,10 @@ def init_db():
         cur.execute("ALTER TABLE devices ADD COLUMN viewer_pin TEXT DEFAULT ''")
     except Exception:
         pass
+        try:
+        cur.execute("ALTER TABLE devices ADD COLUMN last_raw_kwh REAL DEFAULT NULL")
+    except Exception:
+        pass
     cur.execute("UPDATE devices SET viewer_pin = '2580' WHERE device_id = 'DEV_001' AND (viewer_pin IS NULL OR viewer_pin = '')")
     cur.execute(
         "INSERT OR IGNORE INTO devices (device_id, client_name, utility_code, auto_gps, lat, lon, reset_day, last_reset_month, monthly_budget_rd, cycle_kwh, today_kwh, today_date, active_watts, voltage, updated_at, viewer_pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -434,29 +438,33 @@ async def tuya_polling_loop():
                 raw_v = float(dps.get("voltage_1", dps.get("cur_voltage", 1205)))
                 volts = (raw_v / 10.0) if raw_v > 400 else raw_v
 
-                delta_kwh = 0.0
-                if _last_tuya_raw_kwh is not None and meter_kwh >= _last_tuya_raw_kwh:
-                    delta_kwh = meter_kwh - _last_tuya_raw_kwh
-                _last_tuya_raw_kwh = meter_kwh
-
                 today_str = datetime.now(AST_TZ).strftime("%Y-%m-%d")
                 conn = get_db()
                 cur = conn.cursor()
-                cur.execute("SELECT cycle_kwh, today_kwh, today_date FROM devices WHERE device_id = 'DEV_001'")
+                cur.execute(
+                    "SELECT cycle_kwh, today_kwh, today_date, last_raw_kwh FROM devices WHERE device_id = 'DEV_001'"
+                )
                 row = cur.fetchone()
                 if row:
+                    saved_last = row["last_raw_kwh"]
+                    delta_kwh = 0.0
+                    if saved_last is not None and meter_kwh >= float(saved_last):
+                        delta_kwh = meter_kwh - float(saved_last)
+
                     base_today = float(row["today_kwh"]) if row["today_date"] == today_str else 0.0
                     new_cycle = round(float(row["cycle_kwh"]) + delta_kwh, 4)
                     new_today = round(base_today + delta_kwh, 4)
+
                     cur.execute(
                         """UPDATE devices
-                           SET cycle_kwh = ?, today_kwh = ?, today_date = ?,
+                           SET cycle_kwh = ?, today_kwh = ?, today_date = ?, last_raw_kwh = ?,
                                active_watts = ?, voltage = ?, updated_at = ?
                            WHERE device_id = 'DEV_001'""",
-                        (new_cycle, new_today, today_str, round(watts, 1), round(volts, 1), now_ast_str()),
+                        (new_cycle, new_today, today_str, meter_kwh, round(watts, 1), round(volts, 1), now_ast_str()),
                     )
                     conn.commit()
                 conn.close()
+              
         except Exception as e:
             print(f"[TUYA POLL ERROR] {e}")
         await asyncio.sleep(300)
