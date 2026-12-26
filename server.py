@@ -354,7 +354,7 @@ def init_db():
         cur.execute("ALTER TABLE devices ADD COLUMN viewer_pin TEXT DEFAULT ''")
     except Exception:
         pass
-        try:
+     try:
         cur.execute("ALTER TABLE devices ADD COLUMN last_raw_kwh REAL DEFAULT NULL")
     except Exception:
         pass
