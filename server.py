@@ -365,7 +365,73 @@ def init_db():
     )
     conn.commit()
     conn.close()
+class DirectTelemetryIn(BaseModel):
+    device_id: str
+    pin: str = ""
+    voltage: float = 120.0
+    watts: float = 0.0
+    kwh: float = 0.0
 
+@app.post("/api/v1/telemetry")
+async def ingest_direct_telemetry(payload: DirectTelemetryIn):
+    dev_id = payload.device_id.strip().upper()
+    if not dev_id:
+        raise HTTPException(status_code=400, detail="Falta device_id")
+
+    today_str = datetime.now(AST_TZ).strftime("%Y-%m-%d")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT viewer_pin, cycle_kwh, today_kwh, today_date, last_raw_kwh FROM devices WHERE device_id = ?",
+        (dev_id,),
+    )
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail=f"Dispositivo {dev_id} no registrado")
+
+    saved_pin = str(row["viewer_pin"] or "").strip()
+    if saved_pin and payload.pin.strip() != saved_pin:
+        conn.close()
+        raise HTTPException(status_code=403, detail="PIN inválido")
+
+    meter_kwh = float(payload.kwh)
+    saved_last = row["last_raw_kwh"]
+    delta_kwh = 0.0
+    if saved_last is not None and meter_kwh >= float(saved_last):
+        delta_kwh = meter_kwh - float(saved_last)
+
+    base_today = float(row["today_kwh"]) if row["today_date"] == today_str else 0.0
+    new_cycle = round(float(row["cycle_kwh"]) + delta_kwh, 4)
+    new_today = round(base_today + delta_kwh, 4)
+
+    cur.execute(
+        """UPDATE devices
+           SET cycle_kwh = ?, today_kwh = ?, today_date = ?, last_raw_kwh = ?,
+               active_watts = ?, voltage = ?, updated_at = ?
+           WHERE device_id = ?""",
+        (
+            new_cycle,
+            new_today,
+            today_str,
+            meter_kwh,
+            round(float(payload.watts), 1),
+            round(float(payload.voltage), 1),
+            now_ast_str(),
+            dev_id,
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "status": "ok",
+        "device_id": dev_id,
+        "cycle_kwh": new_cycle,
+        "today_kwh": new_today,
+        "watts": round(float(payload.watts), 1),
+        "voltage": round(float(payload.voltage), 1),
+    }
 init_db()
 # --- TUYA CLOUD LIVE METER BRIDGE (EARU DUAL-CT -> DEV_001) ---
 TUYA_ACCESS_ID = os.environ.get("TUYA_ACCESS_ID", "").strip()
