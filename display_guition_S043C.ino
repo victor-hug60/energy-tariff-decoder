@@ -7,7 +7,10 @@
 
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
-#include <HTTPClient.h>
+#include <HTTPUpdate.h>
+
+const char* FW_VERSION = "1.0.1";
+const char* OTA_BIN_URL = "https://github.com";
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <Arduino_GFX_Library.h>
