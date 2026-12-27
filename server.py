@@ -9,7 +9,7 @@ import hmac
 import hashlib
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any, List
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
@@ -1048,7 +1048,64 @@ def setup_device(device_id: str, payload: SetupIn):
     conn.commit()
     conn.close()
     return get_dashboard(device_id)
+import time
+from collections import defaultdict
+from google import genai
+from google.genai import types
 
+AI_RATE_LIMIT = defaultdict(list)
+
+class AskAiIn(BaseModel):
+    question: str
+    device_id: Optional[str] = "DEMO_001"
+    lang: Optional[str] = "es"
+
+TARIFAVIVO_SALES_PROMPT = """
+Eres el asistente oficial de TARIFAVIVO en República Dominicana. Responde de forma clara, breve y amable (máximo 3-4 oraciones) en el idioma del usuario (español o inglés).
+
+Datos oficiales de TARIFAVIVO:
+- Qué es: Monitor eléctrico en tiempo real con pantalla táctil de 4.3 pulgadas para la pared/sala + sensor en el panel eléctrico + app móvil (requiere Wi-Fi 2.4 GHz en el hogar).
+- Cómo ayuda a ahorrar: Calcula el consumo en RD$ y kWh en vivo según los tramos oficiales de Edenorte, Edesur y Edeeste (tarifa BTS-1) y avisa antes de cruzar el umbral de los 700 kWh mensuales donde se pierde el subsidio y sube el costo por kWh.
+- Instalación: La instala un técnico electricista certificado en menos de 30 minutos usando sensores no invasivos (pinzas CT) sin cortar cables principales.
+- Cotizaciones y compras: Para precios exactos, disponibilidad e instalación en su zona, invite al usuario a presionar el botón verde de WhatsApp justo debajo para hablar con ventas (+1 849-545-7219).
+
+Reglas estrictas:
+- Nunca inventes precios exactos en RD$ ni USD si no están en este texto; remite al botón de WhatsApp para cotizar.
+- Nunca des instrucciones para manipular cables eléctricos vivos; recomienda siempre instalación por técnico autorizado.
+"""
+
+@app.post("/api/v1/ask-ai")
+def ask_ai(payload: AskAiIn, request: Request):
+    q = (payload.question or "").strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="Pregunta vacía")
+    q = q[:400]
+
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    AI_RATE_LIMIT[client_ip] = [t for t in AI_RATE_LIMIT[client_ip] if now - t < 60]
+    if len(AI_RATE_LIMIT[client_ip]) >= 8:
+        raise HTTPException(status_code=429, detail="Demasiadas consultas, intenta en 1 minuto.")
+    AI_RATE_LIMIT[client_ip].append(now)
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Asistente IA no configurado aún.")
+
+    try:
+        client = genai.Client(api_key=api_key)
+        resp = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=q,
+            config=types.GenerateContentConfig(
+                system_instruction=TARIFAVIVO_SALES_PROMPT,
+                temperature=0.4,
+                max_output_tokens=260,
+            ),
+        )
+        return {"answer": (resp.text or "").strip()}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Error IA: {str(e)[:120]}")
 @app.post("/api/v1/telemetry")
 def post_telemetry(payload: TelemetryIn):
     get_dashboard(payload.device_id)
