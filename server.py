@@ -771,6 +771,8 @@ class SetupIn(BaseModel):
     lon: Optional[float] = None
     reset_day: Optional[int] = None
     monthly_budget_rd: Optional[float] = None
+    installer_name: Optional[str] = None
+    installer_whatsapp: Optional[str] = None
 
 class TariffUpdateIn(BaseModel):
     pin: str
@@ -1016,8 +1018,7 @@ def get_dashboard(device_id: str, pin: str = ""):
 def setup_device(device_id: str, payload: SetupIn):
     get_dashboard(device_id)
     conn = get_db()
-    installer_name: Optional[str] = None
-    installer_whatsapp: Optional[str] = None
+    
     row = conn.execute("SELECT * FROM devices WHERE device_id = ?", (device_id,)).fetchone()
     tariffs = get_all_tariffs()
 
@@ -1034,7 +1035,7 @@ def setup_device(device_id: str, payload: SetupIn):
         if ucode not in tariffs:
             ucode = "edenorte"
 
-  budget_rd = float(payload.monthly_budget_rd) if payload.monthly_budget_rd is not None else float(row["monthly_budget_rd"])
+    budget_rd = float(payload.monthly_budget_rd) if payload.monthly_budget_rd is not None else float(row["monthly_budget_rd"])
     inst_name = payload.installer_name.strip() if payload.installer_name is not None and payload.installer_name.strip() else (row["installer_name"] or "Soporte Técnico")
     inst_wa = re.sub(r"\D", "", payload.installer_whatsapp) if payload.installer_whatsapp is not None else (row["installer_whatsapp"] or "")
 
