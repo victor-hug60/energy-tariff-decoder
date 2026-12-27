@@ -1100,7 +1100,8 @@ def ask_ai(payload: AskAiIn, request: Request):
             config=types.GenerateContentConfig(
                 system_instruction=TARIFAVIVO_SALES_PROMPT,
                 temperature=0.4,
-                max_output_tokens=260,
+                max_output_tokens=800,
+                thinking_config=types.ThinkingConfig(thinking_level="minimal"),
             ),
         )
         return {"answer": (resp.text or "").strip()}
