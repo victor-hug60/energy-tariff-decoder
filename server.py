@@ -1099,14 +1099,16 @@ def ask_ai(payload: AskAiIn, request: Request):
             contents=q,
             config=types.GenerateContentConfig(
                 system_instruction=TARIFAVIVO_SALES_PROMPT,
-                temperature=0.4,
                 max_output_tokens=800,
-                thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
             ),
         )
         return {"answer": (resp.text or "").strip()}
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Error IA: {str(e)[:120]}")
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="El asistente IA está ocupado en este momento. Por favor contáctanos directo por WhatsApp abajo.",
+        )
 @app.post("/api/v1/telemetry")
 def post_telemetry(payload: TelemetryIn):
     get_dashboard(payload.device_id)
