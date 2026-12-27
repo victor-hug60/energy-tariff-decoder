@@ -363,6 +363,19 @@ def init_db():
         "INSERT OR IGNORE INTO devices (device_id, client_name, utility_code, auto_gps, lat, lon, reset_day, last_reset_month, monthly_budget_rd, cycle_kwh, today_kwh, today_date, active_watts, voltage, updated_at, viewer_pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ("DEMO_001", "Cliente Demo", "edenorte", 1, 19.4517, -70.6970, 15, month_str, 6000.0, 142.5, 6.4, today_str, 485.0, 120.5, now_ast_str(), "")
     )
+    for col_sql in [
+        "ALTER TABLE devices ADD COLUMN installer_name TEXT DEFAULT 'Soporte Técnico'",
+        "ALTER TABLE devices ADD COLUMN installer_whatsapp TEXT DEFAULT ''",
+    ]:
+        try:
+            cur.execute(col_sql)
+        except Exception:
+            pass
+
+    cur.execute(
+        "UPDATE devices SET installer_name = ?, installer_whatsapp = ? WHERE device_id = 'DEMO_001'",
+        ("Ventas Fábrica TARIFAVIVO", "18495457219"),
+    )
     conn.commit()
     conn.close()
 class DirectTelemetryIn(BaseModel):
@@ -980,6 +993,8 @@ def get_dashboard(device_id: str, pin: str = ""):
         "auto_gps": bool(row["auto_gps"]),
         "lat": row["lat"],
         "lon": row["lon"],
+        "installer_name": (row["installer_name"] or "Soporte Técnico") if "installer_name" in row.keys() else "Soporte Técnico",
+        "installer_whatsapp": (row["installer_whatsapp"] or "") if "installer_whatsapp" in row.keys() else "",
         "reset_day": int(row["reset_day"] or 15),
         "monthly_budget_rd": budget_rd,
         "grid_active": grid_active,
@@ -1001,6 +1016,8 @@ def get_dashboard(device_id: str, pin: str = ""):
 def setup_device(device_id: str, payload: SetupIn):
     get_dashboard(device_id)
     conn = get_db()
+    installer_name: Optional[str] = None
+    installer_whatsapp: Optional[str] = None
     row = conn.execute("SELECT * FROM devices WHERE device_id = ?", (device_id,)).fetchone()
     tariffs = get_all_tariffs()
 
@@ -1017,14 +1034,16 @@ def setup_device(device_id: str, payload: SetupIn):
         if ucode not in tariffs:
             ucode = "edenorte"
 
-    budget_rd = float(payload.monthly_budget_rd) if payload.monthly_budget_rd is not None else float(row["monthly_budget_rd"] or tariffs[ucode].get("default_budget_rd", 6000.0))
+  budget_rd = float(payload.monthly_budget_rd) if payload.monthly_budget_rd is not None else float(row["monthly_budget_rd"])
+    inst_name = payload.installer_name.strip() if payload.installer_name is not None and payload.installer_name.strip() else (row["installer_name"] or "Soporte Técnico")
+    inst_wa = re.sub(r"\D", "", payload.installer_whatsapp) if payload.installer_whatsapp is not None else (row["installer_whatsapp"] or "")
 
     conn.execute("""
         UPDATE devices
         SET client_name = ?, utility_code = ?, auto_gps = ?, lat = ?, lon = ?,
-            reset_day = ?, monthly_budget_rd = ?, updated_at = ?
+            reset_day = ?, monthly_budget_rd = ?, installer_name = ?, installer_whatsapp = ?, updated_at = ?
         WHERE device_id = ?
-    """, (client_name, ucode, auto_gps, lat, lon, reset_day, budget_rd, now_ast_str(), device_id))
+    """, (client_name, ucode, auto_gps, lat, lon, reset_day, budget_rd, inst_name, inst_wa, now_ast_str(), device_id))
     conn.commit()
     conn.close()
     return get_dashboard(device_id)
