@@ -206,7 +206,22 @@
       <h3 style="font-size:16px;margin-bottom:6px;" id="lblSupTitle">Soporte Técnico TARIFAVIVO</h3>
       <p style="font-size:13px;color:var(--muted);line-height:1.5;" id="lblSupDesc">
         ¿Necesitas ayuda con tu monitor eléctrico, calibración de tarifa BTS-1 o alerta de los 700 kWh? Escríbenos directo por WhatsApp.
-      </p>
+      </p> 
+      <div id="aiSalesCard" style="margin-bottom:14px; padding:12px; border-radius:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(56,189,248,0.28);">
+        <div style="font-weight:700; font-size:14px; color:#38bdf8; margin-bottom:6px;">
+          ✨ Pregúntale a TARIFAVIVO IA
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <button type="button" class="btn-chip" onclick="askTarifaAi('¿Cómo funciona la alerta de los 700 kWh?')">¿Alerta 700 kWh?</button>
+          <button type="button" class="btn-chip" onclick="askTarifaAi('¿Qué incluye el equipo TARIFAVIVO?')">¿Qué incluye?</button>
+          <button type="button" class="btn-chip" onclick="askTarifaAi('¿Cómo se instala en el panel?')">¿Instalación?</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="aiQuestionInput" class="input" placeholder="Escribe tu duda sobre TARIFAVIVO..." style="flex:1; font-size:13px;" onkeydown="if(event.key==='Enter') askTarifaAi()" />
+          <button type="button" class="btn" onclick="askTarifaAi()" style="padding:8px 12px; font-size:13px;">Preguntar</button>
+        </div>
+        <div id="aiAnswerBox" style="display:none; margin-top:10px; padding:10px; border-radius:8px; background:rgba(2,6,23,0.75); color:#e2e8f0; font-size:13px; line-height:1.45;"></div>
+      </div>
       <a id="btnWhatsApp" class="btn-wa" href="https://wa.me" target="_blank" rel="noopener noreferrer">
         Abrir WhatsApp Soporte (+1 849-545-7219)
       </a>
@@ -289,7 +304,29 @@ function updateWhatsAppLink(installerPhone = "", installerName = "") {
   const waUrl = ["https://", "wa.me/", cleanDigits, "?text=", encodeURIComponent(msg)].join("");
   btn.href = waUrl;
 }
+async function askTarifaAi(presetQuestion) {
+  const input = document.getElementById("aiQuestionInput");
+  const box = document.getElementById("aiAnswerBox");
+  const q = (presetQuestion || input.value || "").trim();
+  if (!q) return;
+  if (presetQuestion) input.value = presetQuestion;
 
+  box.style.display = "block";
+  box.textContent = lang === "es" ? "Consultando asistente TARIFAVIVO..." : "Asking TARIFAVIVO assistant...";
+
+  try {
+    const devId = (document.getElementById("deviceIdInput").value.trim() || "DEMO_001").toUpperCase();
+    const res = await fetch("/api/v1/ask-ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q, device_id: devId, lang })
+    });
+    const data = await res.json();
+    box.textContent = res.ok ? data.answer : (data.detail || "No se pudo responder ahora.");
+  } catch (err) {
+    box.textContent = lang === "es" ? "Error de red al consultar la IA." : "Network error contacting AI.";
+  }
+}
     function switchTab(name) {
       ["usage", "installer", "support"].forEach((tab) => {
         const el = document.getElementById(`tab-${tab}`);
