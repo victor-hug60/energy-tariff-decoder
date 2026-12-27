@@ -254,15 +254,31 @@
       document.getElementById("btnWhatsApp").innerText = t.waBtn;
       updateWhatsAppLink();
     }
+function updateWhatsAppLink(installerPhone = "", installerName = "") {
+  const devId = (document.getElementById("deviceIdInput").value.trim() || "DEMO_001").toUpperCase();
+  const isDemo = devId === "DEMO_001";
+  const rawDigits = isDemo ? WA_DIGITS : (installerPhone || WA_DIGITS);
+  const cleanDigits = String(rawDigits).replace(/\D/g, ""); // Digits-only international format
 
-    function updateWhatsAppLink() {
-      const devId = document.getElementById("deviceIdInput").value.trim() || "DEMO_001";
-      const msg = lang === "es"
-        ? `Hola TARIFAVIVO, necesito soporte técnico para mi medidor (${devId}).`
-        : `Hello TARIFAVIVO, I need technical support for my meter (${devId}).`;
-      const waUrl = ["https://", "wa.me/", WA_DIGITS, "?text=", encodeURIComponent(msg)].join("");
-      document.getElementById("btnWhatsApp").href = waUrl;
-    }
+  const btn = document.getElementById("btnWhatsApp");
+  if (!cleanDigits) {
+    btn.style.display = "none";
+    return;
+  }
+  btn.style.display = "inline-flex";
+
+  const who = installerName ? ` (${installerName})` : "";
+  const msg = isDemo
+    ? (lang === "es"
+        ? "Hola TARIFAVIVO, probé la demo y me interesa cotizar un equipo."
+        : "Hello TARIFAVIVO, I tried the demo and would like a quote.")
+    : (lang === "es"
+        ? `Hola TARIFAVIVO${who}, necesito soporte técnico para mi medidor (${devId}).`
+        : `Hello TARIFAVIVO${who}, I need technical support for my meter (${devId}).`);
+
+  const waUrl = ["https://", "wa.me/", cleanDigits, "?text=", encodeURIComponent(msg)].join("");
+  btn.href = waUrl;
+}
 
     function switchTab(name) {
       ["usage", "installer", "support"].forEach((tab) => {
