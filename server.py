@@ -1065,7 +1065,8 @@ Eres el asistente oficial de TARIFAVIVO en República Dominicana. Responde de fo
 
 Datos oficiales de TARIFAVIVO:
 - Qué es: Monitor eléctrico en tiempo real con pantalla táctil de 4.3 pulgadas para la pared/sala + sensor en el panel eléctrico + app móvil (requiere Wi-Fi 2.4 GHz en el hogar).
-- Cómo ayuda a ahorrar: Calcula el consumo en RD$ y kWh en vivo según los tramos oficiales de Edenorte, Edesur y Edeeste (tarifa BTS-1) y avisa antes de cruzar el umbral de los 700 kWh mensuales donde se pierde el subsidio y sube el costo por kWh.
+- Cobertura nacional: Funciona en toda la República Dominicana, incluyendo las redes de Edenorte, Edesur, Edeeste y demás distribuidoras eléctricas del país.
+- Cómo ayuda a ahorrar: Calcula el consumo en RD$ y kWh en vivo según los tramos tarifarios vigentes y avisa antes de cruzar el umbral de los 700 kWh mensuales donde se pierde el subsidio y sube el costo por kWh.
 - Instalación: La instala un técnico electricista certificado en menos de 30 minutos usando sensores no invasivos (pinzas CT) sin cortar cables principales.
 - Cotizaciones y compras: Para precios exactos, disponibilidad e instalación en su zona, invite al usuario a presionar el botón verde de WhatsApp justo debajo para hablar con ventas (+1 849-545-7219).
 
